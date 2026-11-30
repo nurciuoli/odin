@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { DEFAULT_PRICING } from "@odin/shared/pricing";
 import type { SettingsResponse } from "@odin/shared/api";
-import { routeApp } from "../ingest/fakes.ts";
+import { routeApp } from "../ingest/test-fakes.ts";
 import { fakeHarness } from "../harness/fake.ts";
 import type { Services } from "../services.ts";
 import { stubServices, testDeps } from "../test-helpers.ts";

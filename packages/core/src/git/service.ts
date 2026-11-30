@@ -7,7 +7,7 @@ import type {
   GitAction, GitActionRun, GitFileDiff, GitLog, GitPatchRequest, GitPullRequest, GitPushRequest, GitStash, GitStashRequest, GitStatus, GitSyncResult, GitTarget,
 } from "@odin/shared/git";
 import { AUTO_STASH_PREFIX } from "@odin/shared/git";
-import { validBranchName } from "../git-policy.ts";
+import { validBranchName } from "./policy.ts";
 import { HttpError } from "../http/util.ts";
 import { parseWorktreeList, pushRemote } from "../projects/git.ts";
 import type { Deps, GitService, Services } from "../services.ts";

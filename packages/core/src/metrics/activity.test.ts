@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Session } from "@odin/shared/api";
-import { fakeSessions, makeSession, routeApp } from "../ingest/fakes.ts";
+import { fakeSessions, makeSession, routeApp } from "../ingest/test-fakes.ts";
 import { createSettingsService } from "../settings/service.ts";
 import type { ProjectsService, SessionsService } from "../services.ts";
 import { stubServices, testDeps, tempDir, removeTempDir } from "../test-helpers.ts";

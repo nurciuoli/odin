@@ -5,6 +5,7 @@ import { EventQueue } from "../queue.ts";
 import type { UUID } from "node:crypto";
 import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { Attachment, UserMessage } from "@odin/shared/api";
+import { escapeAttr, imageTag } from "../attachment-tag.ts";
 
 /** An async queue with one consumer; `end()` finishes the iteration once the queue is drained. */
 export class InputQueue<T> extends EventQueue<T> {
@@ -17,14 +18,7 @@ export class InputQueue<T> extends EventQueue<T> {
 type ContentBlock = Exclude<SDKUserMessage["message"]["content"], string>[number];
 type ImageMediaType = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
 
-const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 export const isImage = (a: Pick<Attachment, "mediaType">) => a.mediaType.toLowerCase().startsWith("image/");
-
-/** The tag that announces an image attachment (followed by the image block). */
-export function imageTag(a: Pick<Attachment, "name" | "mediaType">): string {
-  return `<attachment name="${escapeAttr(a.name)}" media-type="${escapeAttr(a.mediaType)}" />`;
-}
 
 /** A text attachment inlined as a text block. */
 export function textAttachment(a: Attachment): string {

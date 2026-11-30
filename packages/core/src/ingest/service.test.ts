@@ -5,7 +5,7 @@ import type { HarnessEvent } from "@odin/shared/harness";
 import type { IngestEvent } from "@odin/shared/ingest";
 import type { HarnessMeasurement } from "../harness/types.ts";
 import { testDeps } from "../test-helpers.ts";
-import { fakeSessions, ingestServices, makeSession } from "./fakes.ts";
+import { fakeSessions, ingestServices, makeSession } from "./test-fakes.ts";
 
 let n = 0;
 const ev = (kind: string, data: Record<string, unknown>, over: Record<string, unknown> = {}) =>

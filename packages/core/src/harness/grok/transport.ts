@@ -5,17 +5,9 @@ import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { toolOverride } from "../../tools/resolve.ts";
 
-export type Wire = Record<string, any>;
+import { scrubEnv, type Rpc, type Wire } from "../acp/shared.ts";
 
-export interface Rpc {
-  request(method: string, params?: Wire, timeoutMs?: number): Promise<Wire>;
-  respond(id: string | number, result: Wire): void;
-  notify(method: string, params?: Wire): void;
-  reject(id: string | number, message: string): void;
-  onMessage: (message: Wire) => void;
-  onExit: (error: Error | null) => void;
-  close(): void;
-}
+export { scrubEnv, type Rpc, type Wire };
 
 const AGENT_ARGS = ["--no-auto-update", "agent", "--no-leader", "stdio"];
 
@@ -56,14 +48,6 @@ export function grokCommand(
 ): { command: string; args: string[] } | null {
   const command = grokBinary(env, platform);
   return command ? { command, args: AGENT_ARGS } : null;
-}
-
-export function scrubEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  const next = { ...env };
-  delete next.GITHUB_TOKEN;
-  delete next.GH_TOKEN;
-  delete next.ODIN_INGEST_TOKEN;
-  return next;
 }
 
 export async function grokVersion(command: string, run = execFile): Promise<void> {

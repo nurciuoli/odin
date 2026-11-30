@@ -13,7 +13,7 @@ import { AGENTS_DIR, MAX_AGENT_BYTES, parseAgentFile } from "../agents/parse.ts"
 import { expandHome } from "../config.ts";
 import { parseFrontmatter } from "../frontmatter.ts";
 import { HttpError } from "../http/util.ts";
-import { validBranchName } from "../git-policy.ts";
+import { validBranchName } from "../git/policy.ts";
 import type { Deps, ProjectRef, ProjectsService, Services } from "../services.ts";
 import {
   EMPTY_GIT, GitError, aheadBehind, baseRemote, cloneRepo, listRemotes, defaultBase, git, initRepo, isGitRepo, listBranches, listWorktrees, mergedBranches, readGitState, statusPaths,

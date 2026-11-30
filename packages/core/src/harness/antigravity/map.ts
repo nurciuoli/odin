@@ -1,9 +1,13 @@
 // Pure Antigravity ACP → Odin event mapping. No process, no credentials.
 import type { Effort, PermissionMode, TokenUsage } from "@odin/shared/api";
-import type { HarnessEvent, PermissionRequest, SlashCommand, ToolResult, TranscriptEntry } from "@odin/shared/harness";
-import { TOOL_RESULT_MAX_CHARS } from "@odin/shared/harness";
-import type { McpServerStart } from "../types.ts";
-import type { Wire } from "./transport.ts";
+import type { HarnessEvent, PermissionRequest, TranscriptEntry } from "@odin/shared/harness";
+import {
+  acpMcpServers, isCompactToolTitle, numberOf, optionFor, permissionOptions, slashCommands, textField, textOf, toolResult,
+  type PermissionOption, type Wire,
+} from "../acp/shared.ts";
+
+export { acpMcpServers, isCompactToolTitle, optionFor, permissionOptions, slashCommands, textOf, toolResult };
+export type { PermissionOption };
 
 export const ANTIGRAVITY_MODES: PermissionMode[] = ["auto", "plan", "acceptEdits", "default", "bypassPermissions", "dontAsk"];
 
@@ -15,30 +19,6 @@ export function toNativeMode(mode?: PermissionMode | null): "auto" | "plan" | "a
   if (mode === "plan") return "plan";
   if (mode === "acceptEdits") return "accept-edits";
   return "auto";
-}
-
-export function textOf(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) return content.map(textOf).join("");
-  if (content && typeof content === "object") {
-    const block = content as Wire;
-    if (typeof block.text === "string") return block.text;
-    if (block.type === "diff") {
-      const path = typeof block.path === "string" ? `${block.path}\n` : "";
-      const oldText = typeof block.oldText === "string" ? block.oldText : "";
-      const newText = typeof block.newText === "string" ? block.newText : "";
-      return `${path}---\n${oldText}\n+++\n${newText}`;
-    }
-    if (block.content !== undefined) return textOf(block.content);
-    for (const key of ["Error", "NotFound", "error", "message"]) {
-      if (typeof block[key] === "string") return block[key];
-    }
-  }
-  return "";
-}
-
-export function toolResult(text: string, ok: boolean): ToolResult {
-  return { ok, text: text.slice(0, TOOL_RESULT_MAX_CHARS), truncated: text.length > TOOL_RESULT_MAX_CHARS };
 }
 
 export function isMode(value: unknown): value is PermissionMode {
@@ -103,39 +83,6 @@ export function modelsFrom(init: Wire): AntigravityModel[] {
   });
 }
 
-export function slashCommands(commands: unknown): SlashCommand[] {
-  if (!Array.isArray(commands)) return [];
-  return commands.flatMap((command: Wire) => {
-    if (typeof command?.name !== "string" || !command.name) return [];
-    return [{
-      name: command.name,
-      description: typeof command.description === "string" ? command.description : "",
-      argumentHint: typeof command.input?.hint === "string" ? command.input.hint : "",
-      source: command._meta?.scope ? "custom" as const : "builtin" as const,
-    }];
-  });
-}
-
-export function acpMcpServers(servers: Record<string, McpServerStart> | undefined): Wire[] {
-  if (!servers) return [];
-  return Object.entries(servers).map(([name, server]) => {
-    if (server.type === "stdio") {
-      return {
-        name,
-        command: server.command,
-        args: server.args ?? [],
-        env: Object.entries(server.env ?? {}).map(([key, value]) => ({ name: key, value })),
-      };
-    }
-    return {
-      type: server.type,
-      name,
-      url: server.url,
-      headers: Object.entries(server.headers ?? {}).map(([key, value]) => ({ name: key, value })),
-    };
-  });
-}
-
 export function usageFrom(result: Wire, contextWindow: number | null): HarnessEvent | null {
   const meta = result._meta ?? {};
   const usage = meta.usage ?? result.usage;
@@ -158,23 +105,6 @@ export function usageFrom(result: Wire, contextWindow: number | null): HarnessEv
     contextTokens: null,
     ...(contextWindow !== null ? { contextWindow } : {}),
   };
-}
-
-function numberOf(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
-export interface PermissionOption {
-  optionId: string;
-  kind: string;
-}
-
-export function permissionOptions(raw: unknown): PermissionOption[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((option: Wire) => {
-    if (typeof option?.optionId !== "string") return [];
-    return [{ optionId: option.optionId, kind: typeof option.kind === "string" ? option.kind : "" }];
-  });
 }
 
 export function permissionRequest(id: string, sessionId: string, params: Wire, at: string): PermissionRequest {
@@ -200,25 +130,6 @@ export function permissionRequest(id: string, sessionId: string, params: Wire, a
     defaultToDeny: false,
     createdAt: at,
   };
-}
-
-export function optionFor(options: PermissionOption[], behavior: "allow" | "deny", scope: string): string | null {
-  const kind = behavior === "deny" ? "reject_once" : scope === "once" ? "allow_once" : "allow_always";
-  const exact = options.find((option) => option.kind === kind);
-  if (exact) return exact.optionId;
-  if (behavior === "allow" && scope !== "once") {
-    const once = options.find((option) => option.kind === "allow_once");
-    if (once) return once.optionId;
-  }
-  return null;
-}
-
-function textField(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-export function isCompactToolTitle(title: string): boolean {
-  return title.length > 0 && title.length <= 32 && !title.includes("`") && !title.includes("\n");
 }
 
 const KIND_NAME: Record<string, string> = {

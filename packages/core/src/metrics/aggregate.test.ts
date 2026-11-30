@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Session, SessionMetrics } from "@odin/shared/api";
-import { makeSession } from "../ingest/fakes.ts";
+import { makeSession } from "../ingest/test-fakes.ts";
 import { aggregate, keyOf, median } from "./aggregate.ts";
 
 const s = (id: string, over: Partial<Session> = {}, metrics: Partial<SessionMetrics> = {}): Session => {

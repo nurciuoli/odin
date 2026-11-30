@@ -8,7 +8,7 @@ import { openDb } from "./db/db.ts";
 import { EventBus } from "./events.ts";
 import { type App, createApp } from "./server.ts";
 import type { Deps, Services } from "./services.ts";
-import { notImplemented } from "./stub.ts";
+import { notImplemented } from "./test-stubs.ts";
 import { fakeHarness } from "./harness/fake.ts";
 import type { Harnesses } from "./harness/types.ts";
 import { SERVICE_NAMES } from "./services.ts";

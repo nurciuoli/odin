@@ -6,7 +6,7 @@ import type { ProjectSettings, Session } from "@odin/shared/api";
 import { emptyMetrics } from "@odin/shared/session";
 import { testDeps } from "../test-helpers.ts";
 import type { ProjectRef, ProjectsService, SessionPatch, SessionsService } from "../services.ts";
-import { notImplemented } from "../stub.ts";
+import { notImplemented } from "../test-stubs.ts";
 import { FakeGitHub } from "./fake-github.ts";
 import { createSyncService } from "./service.ts";
 

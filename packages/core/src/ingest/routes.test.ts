@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { INGEST_MAX_BATCH } from "@odin/shared/ingest";
 import { INGEST_TOKEN, testDeps } from "../test-helpers.ts";
-import { fakeSessions, ingestServices, routeApp } from "./fakes.ts";
+import { fakeSessions, ingestServices, routeApp } from "./test-fakes.ts";
 import { registerIngestRoutes } from "./routes.ts";
 
 async function app() {

@@ -8,9 +8,9 @@ import { HttpError } from "../http/util.ts";
 import { validateMessage } from "../sessions/message.ts";
 import type { McpServerStart } from "../harness/types.ts";
 import type { Deps, LaunchPlan, LaunchService, Services } from "../services.ts";
-import { validBranchName } from "../git-policy.ts";
+import { validBranchName } from "../git/policy.ts";
 import { runtimeOptions } from "../sessions/native.ts";
-export { validBranchName } from "../git-policy.ts";
+export { validBranchName } from "../git/policy.ts";
 
 export const PERMISSION_MODES: PermissionMode[] = ["default", "acceptEdits", "plan", "bypassPermissions", "dontAsk", "auto"];
 
