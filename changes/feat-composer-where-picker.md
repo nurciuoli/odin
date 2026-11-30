@@ -1,1 +1,5 @@
 - The new-session composer now says exactly where a session runs (the branch, an existing worktree, an existing branch or a new worktree), lets you pick any of them, and warns when a session is already running in the chosen folder.
+- The home composer's Where chip (this checkout or a new worktree) sits with the project and harness pickers above the input, and the paperclip is a + menu: Attachments, and Add project, which is offered once the session has started so another project can be added later.
+- The composer's project picker no longer leaves the working repository on a project you just unchecked.
+- Checking another repository in the home composer makes it the working project (the chip names what you just picked). The picker remembers that choice as soon as you change it, so leaving Home and coming back keeps it.
+- New chat shows a warning icon beside the checkout when another session is running there. Hover or activate the icon to open that session or switch to a new worktree.

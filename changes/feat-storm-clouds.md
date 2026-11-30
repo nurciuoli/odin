@@ -1,1 +1,4 @@
 - Home now has weather: when a session starts, clouds drift in from both sides and keep streaming across the whole width of the screen, a flash of light marks a session that finished or needs you, and the clouds drift away about a minute after every session has finished and been read. The flock itself is never tinted, and with reduced motion the clouds hold still and a flash is one slow, dim swell.
+- Home's clouds sit higher in the pane, closer to the app bar and closer together, while staying below it.
+- Home's clouds stay below the app bar and sit lower in the pane. They are a quieter grey, with a faint grid that brightens in a slow wave.
+- On Home, ravens pass behind the clouds when they overlap.

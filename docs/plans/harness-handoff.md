@@ -1,6 +1,6 @@
 # Plan: hand a session off to another harness
 
-Status: **built: contract, core and web (the `/handoff` command and picker) are all in one PR; not yet released.** Approved by Nick (Nov 18 2026). Related: session
+Status: **shipped: contract, core (#64) and web (the `/handoff` command and picker); not yet released.** Approved by Nick (Nov 18 2026). Related: session
 checkpoints and rewind (separate thread; both touch session state, see "Interaction with checkpoints").
 
 ## Why

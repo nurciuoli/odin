@@ -1,1 +1,2 @@
 - Press ⌥T in a session (or pick "Show timeline" in ⌘K) to see every message you sent down the side of the thread. Moving through it scrolls the conversation, ↵ stays where you are, Esc goes back, and `c` / `r` copy your message or Claude's reply from that step.
+- The session thread has a thin rail down its left side, one mark per message of yours, that grows as the session goes on. Point at a mark to preview that step, click it to jump there, and use "Back to step N" to return. ⌥T still opens the full timeline.

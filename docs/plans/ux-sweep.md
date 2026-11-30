@@ -1,6 +1,6 @@
 # Plan: UX sweep (Library management and file management)
 
-Status: **designs approved by Nick (Nov 18 2026). Phase 1 (#51), phase 2 (#54) and the Files core API are in review; the Files screen is next.** Mockups: branch
+Status: **shipped (designs approved by Nick Nov 18 2026): the `enabled` contract, the Library half and the Files half (core API and screen).** Mockups: branch
 `claude/project-thread-g7q1zg` (`packages/web/src/screens/ux/UxSweep.vue`, route `/ux/<view>`, not for merging).
 
 ## Why

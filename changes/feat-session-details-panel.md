@@ -1,1 +1,7 @@
 - The session Details panel is tidier: repository, branch, pull request, quick links (copy path or branch, open the PR, and in the desktop app open in editor, terminal or files) and tags sit together at the top; Context shows cost, cache hit rate and a token-mix bar; Changes and Plan get quiet proportion bars; the redundant Thread section is gone.
+- The session Details panel shows the session's goal, with how many times it was checked and why the last check wasn't met yet.
+- The session Details panel puts copy and open icons beside each repository folder and the branch (open reveals the folder, or opens the branch on GitHub), shows the plan as one row you click to open its file, and tucks the tag field into a small "+ tag".
+- Details lists the MCP servers and skills configured for the session, with a count and a dot that turns amber when one is not connected. Hover a row to see each one.
+- The branch in Details follows the live checkout, and clicking it switches or syncs the branch. The branch chip in the session header is gone.
+- The session Details header shows worktree and pull request state with icons instead of pills: a folder-tree icon marks a worktree, and the pull request icon is coloured for open, merged or closed. Hover either for details such as the worktree path or the PR's branch, diff and commits. The PR row also gets copy-link and open-on-GitHub buttons.
+- Session Details lists to-dos as a row beside the workspace, with the full list on hover.

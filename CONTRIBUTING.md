@@ -24,7 +24,7 @@ Thanks for your interest. Bug reports, fixes, docs improvements and new harness 
    yarn test
    yarn verify:web   # if you touched packages/web
    ```
-5. Open a pull request against `main` using the template. Draft PRs are welcome for early feedback.
+5. Open a pull request against `main` using the template. Open it ready for review, not as a draft.
 
 ## Pull requests
 

@@ -1,7 +1,7 @@
 # Plan: plugins as a library kind
 
-Status: **design agreed with Nick (Nov 18 2026), nothing built.** Owner: open. Part of the MCP and plugin work (the secrets vault, MCP OAuth and the
-MCP servers screen are separate PRs; their plan is `docs/plans/mcp-integration.md` once those land).
+Status: **shipped (design agreed with Nick Nov 18 2026): library kind and manifest, install and update, import and export, and the Plugins tab. The "Still open" questions below remain open.** Owner: open. Part of the MCP and plugin work (the secrets vault, MCP OAuth and the
+MCP servers screen are covered in `docs/plans/mcp-integration.md`).
 
 ## Why
 

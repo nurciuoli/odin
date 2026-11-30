@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Node 24** (22.18+ works).
+- **Node 24 or newer** (`engines` is `>=24`).
 - **Yarn 4** through Corepack. The version is pinned in `package.json`; never use npm in this repo.
 - **git**.
 - To run real sessions: at least one harness CLI installed and logged in (`claude`, `codex`, `grok`, `opencode`,
@@ -53,6 +53,9 @@ Set `NODE_DEBUG=odin-discovery` to log session discovery time and listed and imp
 | `ODIN_FAKE_HARNESS=1` | Use the scripted fake harness instead of real runtimes. |
 | `ODIN_EXTRA_HOSTS` | Extra Host/Origin names allowed in (for example a Tailscale Serve hostname). |
 | `ODIN_ALLOWED_LOGIN` | With Tailscale Serve: the one Tailscale login allowed in. |
+| `ODIN_INGEST_TOKEN` | Bearer token for `POST /api/ingest`. Default: generated into `<home>/env` on first boot. |
+| `ODIN_WEB_DIST` | The built web app to serve. Default `packages/web/dist`. |
+| `ODIN_LIBRARY_SEED` | Seed library copied into an empty library on first boot. Default `templates/library`. |
 | `GITHUB_TOKEN` | Optional, for reading pull requests. Falls back to `gh auth token`. |
 
 ## Check
