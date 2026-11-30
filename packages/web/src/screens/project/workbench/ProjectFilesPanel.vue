@@ -17,16 +17,9 @@ import { IuEmpty, IuErrorState, IuSkeleton } from '@/components/States'
 import { fileKind as previewKind } from '@/screens/session/documents'
 import { useResource } from '@/screens/shared/useResource'
 import type { ProjectFileMap } from '@odin/shared/api'
+import { formatBytes } from '@/screens/shared/format'
 import { useProject } from '../useProject'
-import {
-  buildTree,
-  chain,
-  deltaText,
-  formatBytes,
-  indexTree,
-  nodeBytes,
-  type FileNode,
-} from '../files/files'
+import { buildTree, chain, deltaText, indexTree, nodeBytes, type FileNode } from '../files/files'
 const FilesScreen = defineAsyncComponent(() => import('../files/FilesScreen.vue'))
 
 const { detail } = useProject()

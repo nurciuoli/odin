@@ -8,7 +8,7 @@ import { IuErrorState, IuSkeleton } from '@/components/States'
 import type { LoadError } from '@/screens/shared/useResource'
 import { formatCost, plural } from '@/screens/shared/format'
 import OverviewPanel from './OverviewPanel.vue'
-import { formatDuration } from './overview'
+import { formatDuration } from '@/screens/shared/format'
 
 type MetricId = 'sessions' | 'active' | 'cost' | 'commits'
 

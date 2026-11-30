@@ -6,7 +6,7 @@ import type { AssetFiles } from '@odin/shared/api'
 import { IuButton } from '@/components/Button'
 import { IuField, IuTextarea } from '@/components/Fields'
 import { IuIcon } from '@/components/Icon'
-import MarkdownEditor from './MarkdownEditor.vue'
+import FrontmatterEditor from './FrontmatterEditor.vue'
 
 const props = withDefaults(defineProps<{ entry?: string; noun?: string }>(), {
   entry: 'SKILL.md',
@@ -95,7 +95,7 @@ function removeFile(name: string) {
     </nav>
 
     <div class="skill-editor__pane">
-      <MarkdownEditor
+      <FrontmatterEditor
         v-if="current === ENTRY && ENTRY === 'SKILL.md'"
         kind="skill"
         :model-value="files[ENTRY] ?? ''"

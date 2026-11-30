@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   OUTLINE_MIN_WIDTH,
-  formatDuration,
   outlineEntries,
   showOutline,
   visibleToolbarCount,
@@ -42,10 +41,5 @@ describe('notebook layout thresholds', () => {
       ['cell', 0, 'import pandas', 'b'],
       ['cell', 0, 'Empty cell', 'c'],
     ])
-  })
-  it('formats run times', () => {
-    expect(formatDuration(400)).toBe('0.4s')
-    expect(formatDuration(14_000)).toBe('14s')
-    expect(formatDuration(125_000)).toBe('2m 05s')
   })
 })

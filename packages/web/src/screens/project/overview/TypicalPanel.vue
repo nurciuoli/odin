@@ -6,7 +6,7 @@ import { IuMetric } from '@/components/Metric'
 import { IuEmpty, IuErrorState, IuSkeleton } from '@/components/States'
 import { formatCost } from '@/screens/shared/format'
 import OverviewPanel from './OverviewPanel.vue'
-import { formatDuration } from './overview'
+import { formatDuration } from '@/screens/shared/format'
 import type { Settled } from './settled'
 
 const props = defineProps<{ typical: Settled<MetricsRow[]> | null; loading: boolean }>()

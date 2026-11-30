@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { statusLabel } from '@/styles/status'
 import {
   formatCost,
+  formatBytes,
+  formatDuration,
+  formatElapsed,
   formatTokens,
   harnessLabel,
   needsYouText,
@@ -87,5 +90,17 @@ describe('format', () => {
     expect(formatTokens(1500)).toBe('1.5k')
     expect(formatTokens(12_400)).toBe('12k')
     expect(formatTokens(2_100_000)).toBe('2.1M')
+  })
+
+  it('formatDuration, formatBytes and formatElapsed', () => {
+    expect(formatDuration(null)).toBe('—')
+    expect(formatDuration(30_000)).toBe('<1m')
+    expect(formatDuration(90 * 60_000)).toBe('1h 30m')
+    expect(formatBytes(512)).toBe('512 B')
+    expect(formatBytes(1536)).toBe('1.5 KB')
+    expect(formatBytes(20_480)).toBe('20 KB')
+    expect(formatElapsed(400)).toBe('0.4s')
+    expect(formatElapsed(14_000)).toBe('14s')
+    expect(formatElapsed(125_000)).toBe('2m 05s')
   })
 })

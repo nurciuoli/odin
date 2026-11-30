@@ -29,12 +29,12 @@ import ExportPluginModal from './ExportPluginModal.vue'
 import InstallModal from './InstallModal.vue'
 import InstallsPanel from './InstallsPanel.vue'
 import JsonSpecEditor from './JsonSpecEditor.vue'
-import MarkdownEditor from './MarkdownEditor.vue'
+import FrontmatterEditor from './FrontmatterEditor.vue'
 import PluginMembers from './PluginMembers.vue'
 import SkillEditor from './SkillEditor.vue'
 import { attachMcpOAuth, mcpUrlChanged } from './mcpDraft'
 import VersionsPanel from './VersionsPanel.vue'
-import { useMcpSignIn } from '@/screens/mcp/useMcpSignIn'
+import { useMcpSignIn } from '@/screens/library/mcp/useMcpSignIn'
 
 const props = defineProps<{ kind: string; id: string }>()
 
@@ -412,7 +412,7 @@ const tabs = computed(() => [
               v-model="entryText"
               :kind="kind"
             />
-            <MarkdownEditor v-else v-model="entryText" :kind="markdownKind" />
+            <FrontmatterEditor v-else v-model="entryText" :kind="markdownKind" />
             <div class="asset__save">
               <IuButton
                 type="submit"

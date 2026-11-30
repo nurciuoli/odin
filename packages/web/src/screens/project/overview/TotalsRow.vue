@@ -6,7 +6,8 @@ import { IuMetric } from '@/components/Metric'
 import { IuErrorState } from '@/components/States'
 import type { LoadError } from '@/screens/shared/useResource'
 import { formatCost } from '@/screens/shared/format'
-import { formatCount, formatDuration, percentChange, type PeriodTotals } from './overview'
+import { formatDuration } from '@/screens/shared/format'
+import { formatCount, percentChange, type PeriodTotals } from './overview'
 
 const props = defineProps<{
   current: PeriodTotals | null

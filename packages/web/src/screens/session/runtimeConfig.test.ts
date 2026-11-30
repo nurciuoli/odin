@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { AgentContextItem, McpOAuthStatus, ProjectAgentContext } from '@odin/shared/api'
-import { mcpRows, type McpRow } from '@/screens/mcp/mcpModel'
+import { mcpRows, type McpRow } from '@/screens/library/mcp/mcpModel'
 import { activeItems, mcpGroup, skillGroup } from './runtimeConfig'
 
 function item(

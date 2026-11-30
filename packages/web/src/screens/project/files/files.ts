@@ -57,12 +57,6 @@ export function under(idx: FileIndex, folderId: string, id: string): boolean {
   return false
 }
 
-export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`
-  const kb = n / 1024
-  return kb < 10 ? `${kb.toFixed(1)} KB` : `${Math.round(kb)} KB`
-}
-
 export function deltaText(d?: Delta): string {
   if (!d) return ''
   return [d.added ? `+${d.added}` : '', d.removed ? `−${d.removed}` : ''].filter(Boolean).join(' ')
