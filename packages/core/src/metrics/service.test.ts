@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fakeSessions, makeSession, routeApp } from "../ingest/fakes.ts";
+import { fakeSessions, makeSession, routeApp } from "../ingest/test-fakes.ts";
 import { stubServices, testDeps, tempDir, removeTempDir } from "../test-helpers.ts";
 import { createMetricsService, parseNumstat } from "./service.ts";
 import { registerMetricsRoutes } from "./routes.ts";

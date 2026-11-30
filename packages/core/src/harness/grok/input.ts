@@ -3,6 +3,7 @@
 // so Odin checks the bytes first and leaves that file out.
 import { Buffer } from "node:buffer";
 import type { Attachment, UserMessage } from "@odin/shared/api";
+import { imageTag } from "../attachment-tag.ts";
 import type { Wire } from "./transport.ts";
 
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
@@ -11,12 +12,6 @@ export function imagePromptsAccepted(init: Wire): boolean {
   const caps = init.agentCapabilities?.promptCapabilities;
   if (!caps || typeof caps !== "object") return true;
   return (caps as Wire).image !== false;
-}
-
-const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-export function imageTag(a: Pick<Attachment, "name" | "mediaType">): string {
-  return `<attachment name="${escapeAttr(a.name)}" media-type="${escapeAttr(a.mediaType)}" />`;
 }
 
 function mediaType(a: Attachment): string {
