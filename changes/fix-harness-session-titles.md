@@ -1,1 +1,2 @@
 - Sessions launched from Odin with Claude or Codex now take the harness's generated name instead of the first line of the prompt. A title you type at launch is still kept.
+- Sessions keep a short prompt title while waiting for Codex to name them. Discovery also shortens existing titles copied from long prompt previews.

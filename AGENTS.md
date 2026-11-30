@@ -19,14 +19,17 @@ Read by anyone working in this repo: contributors, and coding agents (including 
 - `packages/shared`: types and small helpers (sessions, harness events and the transcript reducer, library rules,
   labels, pricing, agent files).
 - `packages/core`: the server. `node:http`, `node:sqlite`, SSE, agent sessions through harness drivers. One folder
-  per module (`projects`, `sessions`, `launch`, `library`, `artifacts`, `sync`, `ingest`, `metrics`,
-  `settings`, `tracking`), each with `service.ts` (implements an interface from `services.ts`) and `routes.ts`.
-  `harness/` holds the `Harness` interface (`types.ts`), the scriptable fake driver (`fake.ts`) and the Claude driver
-  (`claude/`, the only code allowed to import `@anthropic-ai/claude-agent-sdk`).
+  per module (`projects`, `sessions`, `launch`, `library`, `artifacts`, `notebooks`, `sync`, `ingest`, `metrics`,
+  `settings`, `tracking`, `checkpoints`, `context`, `files`, `git`, `oauth`, `secrets`), most with `service.ts`
+  (implements an interface from `services.ts`) and `routes.ts`. Supporting folders: `agents` (agent file parsing),
+  `tools` (resolving `git`/`gh` and other binaries), `http` (router, auth, SSE, static files) and `db` (schema,
+  migrations, backup). `harness/` holds the `Harness` interface (`types.ts`), the scriptable fake driver (`fake.ts`)
+  and one folder per runtime driver: `claude/`, `codex/`, `grok/`, `opencode/` and `antigravity/`. Each driver is the
+  only code allowed to import its runtime's SDK or protocol types (`@anthropic-ai/claude-agent-sdk` for Claude).
 - `packages/web`: Vue 3.5 app. `src/components`, `src/styles`, `src/composables` are **Instrument UI**, a vendored design system
   (see NOTICE; plus Odin's additions: permission prompt, tool call, terminal output); `src/screens` and
   `src/app` are Odin's; `src/api` is the client (`types.ts` is the contract, `http.ts` real, `mock.ts` fixtures).
-- `apps/desktop`: the Electron shell (wave 3). The web app must keep working in a plain browser.
+- `apps/desktop`: the Electron shell. The web app must keep working in a plain browser.
 - `adapters/claude-code`: hooks that report terminal Claude Code sessions to Odin's ingest API.
 - `templates/library`: seed content copied into an empty `~/.odin/library/` on first boot.
 

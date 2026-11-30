@@ -1389,7 +1389,8 @@ The main routes; each module's `routes.ts` has the full list. All JSON. Errors: 
 
 - `node:sqlite` `DatabaseSync`, WAL, foreign keys on. `db/schema.sql` is version 1 of `state.db`; changes are new
   numbered files in `db/migrations/` (`0002_…sql`). Never edit a migration once merged. `schema.sql` plus the
-  migrations is the current shape.
+  migrations is the current shape. Gaps in the numbering are intentional: `0001` is the baseline in `schema.sql`, and
+  `0016` shipped in a release and was later removed; never renumber or reuse a number.
 - JSON columns are TEXT; each module owns its tables and goes through the owning service to change others.
   Main tables by module:
 

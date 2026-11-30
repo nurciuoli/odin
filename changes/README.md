@@ -7,7 +7,7 @@ conflict on the changelog.
 - Put the entry in it as one or more Markdown list items, written for users (what changed, not how):
 
   ```md
-  - Sessions started in a terminal take the harness's generated name instead of staying "Untitled session".
+  - The session list shows the folder name next to each session when several projects are open.
   ```
 
 - `yarn changelog:check` validates the fragments (CI runs it).

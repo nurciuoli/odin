@@ -1,1 +1,2 @@
 - The Background tasks section in the session Details panel is now a branch graph: a one-line strip of the run while it is closed, and a lane per subagent and command when opened, with state, note and time in one column.
+- Background tasks draw on a five-minute scale when the run is younger than that, so a new process grows across the graph. Recent still drops finished work after a while. Full tree shows every process this session recorded, including the ones that have left the recent view.

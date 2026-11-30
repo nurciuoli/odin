@@ -1,6 +1,6 @@
 # Plan: session checkpoints and rewind
 
-Status: **approved by Nick (Nov 18 2026); phases 1 (contracts, #66) and 2 (core store) in review.** Owner: open. Related: the harness handoff plan
+Status: **approved by Nick (Nov 18 2026); phases 1 to 4 shipped (contracts #66, shadow store and restore #68, Claude `forkAt` #70, and the rewind prompt in the web app); phase 5 follow-ups are not started.** Owner: open. Related: the harness handoff plan
 (both features read and write session state; see "Handoff" below).
 
 ## Why
