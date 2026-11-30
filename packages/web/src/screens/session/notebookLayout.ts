@@ -72,14 +72,6 @@ export function outlineEntries(cells: NotebookCell[]): OutlineEntry[] {
   return out
 }
 
-/** "0.4s", "14s", "2m 05s". */
-export function formatDuration(ms: number): string {
-  if (!(ms >= 0)) return ''
-  if (ms < 10_000) return `${(ms / 1000).toFixed(1)}s`
-  const s = Math.round(ms / 1000)
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
-}
-
 export type CellStatus = Extract<Status, 'idle' | 'running' | 'ok' | 'failed' | 'queued'>
 
 /** WSL is Windows-only. The desktop shell says which platform it runs on; a plain browser does not, so no WSL there. */

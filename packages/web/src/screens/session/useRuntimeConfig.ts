@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import type { NativeCatalog } from '@odin/shared/api'
 import type { ServerEvent } from '@odin/shared/events'
 import { useApi } from '@/api'
-import { mcpRows, oauthIds } from '@/screens/mcp/mcpModel'
+import { mcpRows, oauthIds } from '@/screens/library/mcp/mcpModel'
 import { useServerEvents } from '@/screens/shared/useResource'
 import { activeItems, mcpGroup, skillGroup, type ConfigGroup } from './runtimeConfig'
 

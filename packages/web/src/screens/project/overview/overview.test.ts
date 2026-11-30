@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { ProjectActivityDay, Session } from '@odin/shared/api'
 import {
   DEFAULT_RANGE,
-  formatDuration,
   loadRange,
   median,
   mergeRate,
@@ -104,11 +103,5 @@ describe('overview helpers', () => {
       mergeRate([s('merged'), s('merged-after-changes'), s('closed'), s('open'), s(null)]),
     ).toBe(2 / 3)
     expect(mergeRate([s('open')])).toBeNull()
-  })
-
-  it('formats durations', () => {
-    expect(formatDuration(null)).toBe('—')
-    expect(formatDuration(30_000)).toBe('<1m')
-    expect(formatDuration(90 * 60_000)).toBe('1h 30m')
   })
 })

@@ -2,7 +2,7 @@
 // harness catalog reports. A server that still needs sign-in or a secret, or that the runtime says is down, is the
 // warning dot.
 import type { AgentContextItem, NativeCatalog, ProjectAgentContext } from '@odin/shared/api'
-import type { McpRow } from '@/screens/mcp/mcpModel'
+import type { McpRow } from '@/screens/library/mcp/mcpModel'
 
 export type ConfigHealth = 'ok' | 'warn' | 'muted'
 

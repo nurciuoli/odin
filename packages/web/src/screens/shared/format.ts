@@ -130,3 +130,29 @@ export function formatTokens(n: number | null | undefined): string {
   if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, '')}k`
   return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`
 }
+
+/** 45s → "<1m", 5_400_000 → "1h 30m"; null is "—". For minutes-scale totals. */
+export function formatDuration(ms: number | null): string {
+  if (ms === null) return '—'
+  if (ms < 60_000) return '<1m'
+  const min = Math.round(ms / 60_000)
+  if (min < 60) return `${min}m`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m ? `${h}h ${m}m` : `${h}h`
+}
+
+/** 512 → "512 B", 1536 → "1.5 KB", 20_480 → "20 KB". */
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  const kb = n / 1024
+  return kb < 10 ? `${kb.toFixed(1)} KB` : `${Math.round(kb)} KB`
+}
+
+/** "0.4s", "14s", "2m 05s". */
+export function formatElapsed(ms: number): string {
+  if (!(ms >= 0)) return ''
+  if (ms < 10_000) return `${(ms / 1000).toFixed(1)}s`
+  const s = Math.round(ms / 1000)
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
+}

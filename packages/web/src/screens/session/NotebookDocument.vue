@@ -35,17 +35,12 @@ import { IuMenu, type MenuItem } from '@/components/Menu'
 import { IuErrorState, IuSkeleton } from '@/components/States'
 import { IuStatusDot } from '@/components/StatusDot'
 import { statusLabel, type Status } from '@/styles/status'
+import { formatElapsed } from '@/screens/shared/format'
 import DocumentHeader from './DocumentHeader.vue'
 import NotebookCell from './NotebookCell.vue'
 import { prefersReducedMotion } from './useMediaQuery'
 import { draftDirty, notebookDraft, receiveNotebook, type NotebookDraft } from './notebookDraft'
-import {
-  formatDuration,
-  outlineEntries,
-  showOutline,
-  visibleToolbarCount,
-  type CellStatus,
-} from './notebookLayout'
+import { outlineEntries, showOutline, visibleToolbarCount, type CellStatus } from './notebookLayout'
 
 const props = withDefaults(
   defineProps<{
@@ -428,7 +423,7 @@ function recordRun(execution: NotebookExecution) {
   runInfo[execution.cellId] = {
     state: execution.state,
     duration:
-      startedAt && finishedAt ? formatDuration(Date.parse(finishedAt) - Date.parse(startedAt)) : '',
+      startedAt && finishedAt ? formatElapsed(Date.parse(finishedAt) - Date.parse(startedAt)) : '',
   }
   if (execution.state === 'failed') cellErrors[execution.cellId] = execution.error ?? ''
 }

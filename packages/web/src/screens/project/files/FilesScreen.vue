@@ -19,12 +19,12 @@ import { useToast } from '@/components/Toast'
 import { useResource } from '@/screens/shared/useResource'
 import type { ProjectFileMap } from '@odin/shared/api'
 import { useProject } from '../useProject'
+import { formatBytes } from '@/screens/shared/format'
 import {
   buildTree,
   chain,
   deltaText,
   folderPaths,
-  formatBytes,
   indexTree,
   lean,
   nodeBytes,

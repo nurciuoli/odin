@@ -10,7 +10,7 @@ import { IuDialog } from '@/components/Modal'
 import { IuEmpty } from '@/components/States'
 import { useToast } from '@/components/Toast'
 import { relativeTime } from '@/screens/shared/format'
-import { formatBytes } from './files'
+import { formatBytes } from '@/screens/shared/format'
 
 const props = defineProps<{ project: string }>()
 const open = defineModel<boolean>('open', { required: true })

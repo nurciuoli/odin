@@ -109,16 +109,6 @@ export function mergeRate(sessions: Pick<Session, 'metrics'>[]): number | null {
   return decided ? merged / decided : null
 }
 
-export function formatDuration(ms: number | null): string {
-  if (ms === null) return '—'
-  if (ms < 60_000) return '<1m'
-  const min = Math.round(ms / 60_000)
-  if (min < 60) return `${min}m`
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return m ? `${h}h ${m}m` : `${h}h`
-}
-
 /** 1234 → "1,234". */
 export const formatCount = (n: number): string => n.toLocaleString('en-US')
 

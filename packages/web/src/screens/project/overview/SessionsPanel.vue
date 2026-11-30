@@ -14,7 +14,8 @@ import type { LoadError } from '@/screens/shared/useResource'
 import { SESSION_DISPLAY, formatCost, relativeTime } from '@/screens/shared/format'
 import { useQuickAnswer } from '@/screens/shared/useQuickAnswer'
 import OverviewPanel from './OverviewPanel.vue'
-import { formatCount, formatDuration } from './overview'
+import { formatDuration } from '@/screens/shared/format'
+import { formatCount } from './overview'
 
 const props = defineProps<{
   project: string
