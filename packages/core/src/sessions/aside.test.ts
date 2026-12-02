@@ -56,7 +56,7 @@ test("aside fork: validation, plan mode and title defaults, stored aside with pa
 test("fork overrides permissionMode and model for ordinary forks too (with and without a prompt)", async () => {
   const s = setup();
   try {
-    const st = await s.sessions.start({ project: PROJECT, prompt: { text: "base" }, model: "sonnet", permissionMode: "default" });
+    const st = await s.sessions.start({ project: PROJECT, prompt: { text: "base" }, title: "base", model: "sonnet", permissionMode: "default" });
     await idle(s, st.id);
     const f = await s.sessions.fork(st.id, { prompt: { text: "again" }, permissionMode: "acceptEdits", model: " opus " });
     assert.equal(f.aside, false);

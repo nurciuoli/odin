@@ -20,7 +20,7 @@ import { applyHarnessEvent, reconcileTaskHistory } from "@odin/shared/transcript
 import type { AttachmentContent } from "../harness/types.ts";
 import { attachmentPreview } from "./attachment-preview.ts";
 import { HttpError } from "../http/util.ts";
-import { PERMISSION_MODES, titleFromPrompt, whereOf } from "../launch/service.ts";
+import { PERMISSION_MODES, isPlaceholderTitle, titleFromPrompt, whereOf } from "../launch/service.ts";
 import type { Harness, HarnessSessionInfo, SessionHandle, StartOptions } from "../harness/types.ts";
 import type { Deps, ExternalSessionInput, Services, SessionPatch, SessionsService } from "../services.ts";
 import { messageOutbox } from "./message-queue.ts";
@@ -46,7 +46,7 @@ const PLACEHOLDER_TITLES = new Set(["Untitled session", "Untitled"]);
  */
 export function chosenTitle(title: string | undefined, firstPrompt: string | null | undefined): string | undefined {
   const t = title?.trim().slice(0, 200);
-  if (!t || PLACEHOLDER_TITLES.has(t)) return undefined;
+  if (!t || PLACEHOLDER_TITLES.has(t) || isPlaceholderTitle(t)) return undefined;
   const text = firstPrompt ?? "";
   const line = text.split("\n").map((l) => l.trim()).find(Boolean) ?? "";
   if (line && (t === line.slice(0, 200) || t === titleFromPrompt(text))) return undefined;
@@ -951,8 +951,10 @@ export function createSessionsService(deps: Deps, services: Services, options: S
 
     // Keep the short fallback when the harness reports its prompt preview. A generated name can replace it later.
     const promptTitle = titleFromPrompt(known.first_prompt ?? firstPrompt);
-    const fallback = PLACEHOLDER_TITLES.has(known.title) || known.title === firstShown || known.title === promptTitle;
-    const candidate = previewTitle ? promptTitle : nativeTitle;
+    const launchPlaceholder = isPlaceholderTitle(known.title);
+    const fallback = PLACEHOLDER_TITLES.has(known.title) || launchPlaceholder || known.title === firstShown || known.title === promptTitle;
+    // A bare prompt preview must not replace the launch placeholder: wait for the generated name.
+    const candidate = previewTitle ? (launchPlaceholder ? null : promptTitle) : nativeTitle;
     const title = candidate && !PLACEHOLDER_TITLES.has(candidate) && candidate !== known.title && fallback ? candidate : undefined;
     const previous = known.discovery_updated_at;
     const titleChanged = nativeTitle !== known.discovery_title;

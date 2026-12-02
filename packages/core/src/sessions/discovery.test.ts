@@ -56,6 +56,30 @@ test("discovery retains the first baseline through a failing scan and service re
   }
 });
 
+test("a generated title replaces the launch placeholder but never a chosen title", async () => {
+  const s = setup();
+  try {
+    const launched = await s.sessions.start({ project: PROJECT, prompt: { text: "Fix the login redirect" } });
+    assert.match(launched.title, /^New session · /);
+    await s.harness.rename(launched.id, "Fix the login redirect");
+    s.harness.seed({ sessionId: "placeholder", cwd: s.projectPath, title: "New session · Dec 1, 2:32 PM", updatedAt: BEFORE });
+    s.harness.seed({ sessionId: "chosen", cwd: s.projectPath, title: "My own title", updatedAt: BEFORE });
+    await s.sessions.discover(PROJECT);
+    s.harness.seed({ sessionId: "placeholder", cwd: s.projectPath, title: "Generated name", updatedAt: LATER });
+    s.harness.seed({ sessionId: "chosen", cwd: s.projectPath, title: "Generated name", updatedAt: LATER });
+    await s.sessions.discover(PROJECT);
+    assert.equal(s.sessions.get("placeholder")?.title, "Generated name");
+    assert.equal(s.sessions.get(launched.id)?.title, launched.title);
+    await s.harness.rename(launched.id, "Generated for launch");
+    await s.sessions.discover(PROJECT);
+    assert.equal(s.sessions.get(launched.id)?.title, "Generated for launch");
+    assert.equal(s.sessions.get("chosen")?.title, "My own title");
+  } finally {
+    await s.sessions.close();
+    s.deps.db.close();
+  }
+});
+
 test("a generated title keeps the timestamps and later native activity can surface", async () => {
   const s = setup();
   try {
@@ -111,7 +135,7 @@ test("discovery keeps prompt previews short until the harness reports a name", a
   try {
     const text = "Investigate the login redirect and document the expected behavior. ".repeat(5).trimEnd();
     const short = titleFromPrompt(text);
-    const session = await s.sessions.start({ project: PROJECT, prompt: { text } });
+    const session = await s.sessions.start({ project: PROJECT, prompt: { text }, title: short });
     await s.harness.rename(session.id, text);
     s.harness.seed({ sessionId: "external", cwd: s.projectPath, title: text, firstPrompt: text });
 
