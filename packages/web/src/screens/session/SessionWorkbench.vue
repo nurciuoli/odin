@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import type { SessionDetail } from '@odin/shared/api'
 import { PREVIEW_MIN, maxPreviewWidth } from '@/app/layout'
 import { IuButton } from '@/components/Button'
+import { IuIcon } from '@/components/Icon'
 import { IuTabs } from '@/components/Tabs'
 import SessionEnvironment from './SessionEnvironment.vue'
 import ChangesPanel from '@/screens/git/ChangesPanel.vue'
@@ -23,6 +24,39 @@ const filesTabs = [
   { id: 'environment', label: 'Environment' },
 ]
 const stackedArtifact = computed(() => tab.value === 'artifacts' && props.resizable)
+
+// The Files / Changes / Environment section can fold away while an artifact is on show, so the preview takes the
+// room. The choice is remembered across sessions.
+const FILES_FOLDED_KEY = 'odin.session.filesFolded'
+function readFolded(): boolean {
+  try {
+    return window.localStorage.getItem(FILES_FOLDED_KEY) === 'yes'
+  } catch {
+    return false
+  }
+}
+const filesFolded = ref(readFolded())
+const folded = computed(() => stackedArtifact.value && filesFolded.value)
+function setFolded(value: boolean) {
+  filesFolded.value = value
+  try {
+    window.localStorage.setItem(FILES_FOLDED_KEY, value ? 'yes' : 'no')
+  } catch {
+    // storage off: the choice lasts for this page only
+  }
+}
+function pickFilesTab() {
+  tab.value = 'files'
+  // choosing a tab asks to see it
+  if (filesFolded.value) setFolded(false)
+}
+const paneTitle = computed(
+  () =>
+    ({ files: 'Workspace', artifacts: 'Preview', activity: 'Activity', side: 'Side threads' })[
+      tab.value
+    ],
+)
+const closeLabel = computed(() => (tab.value === 'files' ? 'Hide workspace' : 'Hide preview'))
 watch(stackedArtifact, stacked => {
   if (stacked) filesTab.value = 'files'
 })
@@ -181,13 +215,16 @@ defineExpose({ openFile, openCell, openChanges })
     />
     <aside class="session-workbench" :data-tab="tab" aria-label="Content preview">
       <div class="session-workbench__topbar">
+        <h2 class="session-workbench__title">{{ paneTitle }}</h2>
         <IuButton
           variant="ghost"
           size="sm"
-          :aria-label="tab === 'files' ? 'Hide workspace' : 'Hide preview'"
+          icon-only
+          :aria-label="closeLabel"
+          :title="closeLabel"
           @click="emit('close')"
         >
-          {{ tab === 'files' ? 'Hide workspace' : 'Hide preview' }}
+          <template #icon><IuIcon name="close" :size="14" /></template>
         </IuButton>
       </div>
       <div
@@ -195,59 +232,87 @@ defineExpose({ openFile, openCell, openChanges })
         :class="{ 'session-workbench__content--stacked': stackedArtifact }"
       >
         <div v-if="drag" class="session-workbench__drag-shield" aria-hidden="true" />
-        <div v-show="tab === 'files' || stackedArtifact" class="session-workbench__file-panel">
-          <IuTabs
-            v-model="filesTab"
-            class="session-workbench__file-tabs"
-            :tabs="filesTabs"
-            :bar-height="48"
-            :panels="false"
-            id-base="session-files-tabs"
-            @update:model-value="tab = 'files'"
-          />
-          <div
-            v-show="filesTab === 'files'"
-            id="session-files-tabs-panel-files"
-            class="session-workbench__file-tab"
-            role="tabpanel"
-            aria-labelledby="session-files-tabs-tab-files"
-          >
-            <SessionFiles
-              :key="session.id"
-              ref="filePanel"
-              :session="session"
-              :browsing-only="stackedArtifact"
-              @hide="emit('close')"
-              @activate-document="tab = 'files'"
-              @open-environment="filesTab = 'environment'"
+        <div
+          v-show="tab === 'files' || stackedArtifact"
+          class="session-workbench__file-panel"
+          :class="{ 'session-workbench__file-panel--folded': folded }"
+        >
+          <div class="session-workbench__file-bar">
+            <IuTabs
+              v-model="filesTab"
+              class="session-workbench__file-tabs"
+              :tabs="filesTabs"
+              size="sm"
+              :panels="false"
+              id-base="session-files-tabs"
+              @update:model-value="pickFilesTab"
             />
+            <div v-if="stackedArtifact" class="session-workbench__file-bar-actions">
+              <IuButton
+                variant="ghost"
+                size="sm"
+                icon-only
+                aria-controls="session-workbench-files-body"
+                :aria-expanded="!folded"
+                :aria-label="folded ? 'Expand files panel' : 'Collapse files panel'"
+                :title="folded ? 'Expand files panel' : 'Collapse files panel'"
+                @click="setFolded(!filesFolded)"
+              >
+                <template #icon>
+                  <IuIcon :name="folded ? 'chevronRight' : 'chevronDown'" :size="14" />
+                </template>
+              </IuButton>
+            </div>
           </div>
           <div
-            v-if="filesTab === 'changes'"
-            id="session-files-tabs-panel-changes"
-            class="session-workbench__file-tab"
-            role="tabpanel"
-            aria-labelledby="session-files-tabs-tab-changes"
+            v-show="!folded"
+            id="session-workbench-files-body"
+            class="session-workbench__file-body"
           >
-            <ChangesPanel
-              :target="gitTarget"
-              :session="session"
-              @open="
-                path => {
-                  filesTab = 'files'
-                  openFile(path)
-                }
-              "
-            />
-          </div>
-          <div
-            v-if="filesTab === 'environment'"
-            id="session-files-tabs-panel-environment"
-            class="session-workbench__file-tab"
-            role="tabpanel"
-            aria-labelledby="session-files-tabs-tab-environment"
-          >
-            <SessionEnvironment :key="session.id" :session="session" />
+            <div
+              v-show="filesTab === 'files'"
+              id="session-files-tabs-panel-files"
+              class="session-workbench__file-tab"
+              role="tabpanel"
+              aria-labelledby="session-files-tabs-tab-files"
+            >
+              <SessionFiles
+                :key="session.id"
+                ref="filePanel"
+                :session="session"
+                :browsing-only="stackedArtifact"
+                @hide="emit('close')"
+                @activate-document="tab = 'files'"
+                @open-environment="filesTab = 'environment'"
+              />
+            </div>
+            <div
+              v-if="filesTab === 'changes'"
+              id="session-files-tabs-panel-changes"
+              class="session-workbench__file-tab"
+              role="tabpanel"
+              aria-labelledby="session-files-tabs-tab-changes"
+            >
+              <ChangesPanel
+                :target="gitTarget"
+                :session="session"
+                @open="
+                  path => {
+                    filesTab = 'files'
+                    openFile(path)
+                  }
+                "
+              />
+            </div>
+            <div
+              v-if="filesTab === 'environment'"
+              id="session-files-tabs-panel-environment"
+              class="session-workbench__file-tab"
+              role="tabpanel"
+              aria-labelledby="session-files-tabs-tab-environment"
+            >
+              <SessionEnvironment :key="session.id" :session="session" />
+            </div>
           </div>
         </div>
         <div v-show="tab === 'artifacts'" class="session-workbench__artifacts">
@@ -289,11 +354,21 @@ defineExpose({ openFile, openCell, openChanges })
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  padding: 0 10px 0 8px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 14px;
   border-bottom: 1px solid var(--iu-border-quiet);
-  color: var(--iu-text-muted);
-  font-size: var(--iu-font-size-12);
+}
+.session-workbench__title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--iu-font-size-14);
+  font-weight: var(--iu-font-weight-semibold);
+  line-height: var(--iu-leading-snug);
+  color: var(--iu-text);
 }
 .session-workbench__content {
   position: relative;
@@ -302,7 +377,32 @@ defineExpose({ openFile, openCell, openChanges })
   min-width: 0;
   display: flex;
 }
+.session-workbench__file-bar {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+}
 .session-workbench__file-tabs {
+  flex: 1;
+  min-width: 0;
+}
+.session-workbench__file-bar-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 8px 0 4px;
+  border-bottom: 1px solid var(--iu-hairline);
+}
+.session-workbench__file-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+}
+.session-workbench__file-panel--folded {
   flex: none;
 }
 .session-workbench__content--stacked {
@@ -312,6 +412,10 @@ defineExpose({ openFile, openCell, openChanges })
   flex: 0 1 42%;
   min-height: min(200px, 50%);
   border-bottom: 1px solid var(--iu-border);
+}
+.session-workbench__content--stacked > .session-workbench__file-panel--folded {
+  flex: none;
+  min-height: 0;
 }
 .session-workbench__file-tab {
   display: flex;

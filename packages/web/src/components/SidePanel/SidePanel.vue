@@ -19,8 +19,10 @@ const props = withDefaults(
      * two dividers line up when they sit side by side. Its title is one line; the body keeps its padding.
      */
     variant?: 'default' | 'column' | 'compact'
+    /** The body has no padding and does not scroll: an iframe or editor fills it edge to edge (`column` already does). */
+    flush?: boolean
   }>(),
-  { width: 320, closable: true, presentation: 'inline', variant: 'default' },
+  { width: 320, closable: true, presentation: 'inline', variant: 'default', flush: false },
 )
 
 const open = defineModel<boolean>('open', { default: true })
@@ -63,6 +65,7 @@ defineExpose({ focus })
       'iu-side-panel--overlay': overlay,
       'iu-side-panel--column': variant === 'column',
       'iu-side-panel--compact': variant === 'compact',
+      'iu-side-panel--flush': flush,
     }"
     :style="{ '--iu-side-panel-w': `${width}px` }"
     :inert="!open"
@@ -262,6 +265,13 @@ defineExpose({ focus })
   gap: 4px;
 }
 .iu-side-panel--column .iu-side-panel__body {
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+}
+
+/* Flush: the body is a bare box for content that fills it. */
+.iu-side-panel--flush .iu-side-panel__body {
   overflow: hidden;
   gap: 0;
   padding: 0;

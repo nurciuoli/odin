@@ -1,0 +1,4 @@
+- The artifact preview can go full screen: use its full screen button, then Esc or the same button to leave, and focus returns to the button.
+- The Files, Changes and Environment section can be collapsed while an artifact is on show, so the preview takes the room. Odin remembers the choice.
+- The session's three right-hand panels share one toolbar system: matching 48px and 36px bars, icon buttons with tooltips, panel actions on the right and view switches on the left. The header's Files, Details and Show preview controls are icon buttons, and the preview's "Hide preview" text button is now a close icon.
+- The Session details panel no longer leaves stray gaps under collapsed sections, and its rows and section headings are evenly spaced.

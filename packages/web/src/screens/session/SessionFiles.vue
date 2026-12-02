@@ -541,20 +541,39 @@ defineExpose({ open, openCell })
           v-if="listing.path && !sidebarCollapsed"
           size="sm"
           variant="ghost"
-          @click="browse()"
-          >Root</IuButton
-        >
-        <IuButton
-          v-if="listing.path && !sidebarCollapsed"
-          size="sm"
-          variant="ghost"
+          icon-only
+          aria-label="Up one folder"
+          title="Up one folder"
           @click="browse(parentPath(listing.path))"
-          >Up</IuButton
         >
-        <span class="session-files__location" :title="listing.path || session.cwd">
+          <template #icon><IuIcon name="arrowUp" :size="14" /></template>
+        </IuButton>
+        <button
+          v-if="listing.path && !sidebarCollapsed"
+          type="button"
+          class="session-files__location session-files__location--link"
+          :title="`${listing.path}: back to the project root`"
+          :aria-label="`${listing.path}, back to the project root`"
+          @click="browse()"
+        >
           <IuIcon name="folder" :size="14" />
-          {{ listing.path || session.project }}
+          <span>{{ listing.path }}</span>
+        </button>
+        <span v-else class="session-files__location" :title="listing.path || session.cwd">
+          <IuIcon name="folder" :size="14" />
+          <span>{{ listing.path || session.project }}</span>
         </span>
+        <IuSegmented
+          v-if="!sidebarCollapsed"
+          v-model="browseView"
+          class="session-files__view"
+          size="sm"
+          label="Browser view"
+          :options="[
+            { value: 'list', label: 'List' },
+            { value: 'heatmap', label: 'Heatmap' },
+          ]"
+        />
         <IuMenu
           v-if="!sidebarCollapsed"
           :items="newFileItems"
@@ -579,26 +598,18 @@ defineExpose({ open, openCell })
           v-if="docs.docs.length && !browsingOnly"
           size="sm"
           variant="ghost"
+          icon-only
           :aria-expanded="!sidebarCollapsed"
           :aria-label="sidebarCollapsed ? 'Expand file browser' : 'Collapse file browser'"
+          :title="sidebarCollapsed ? 'Expand file browser' : 'Collapse file browser'"
           @click="sidebarCollapsed = !sidebarCollapsed"
         >
           <template #icon>
             <IuIcon :name="sidebarCollapsed ? 'chevronRight' : 'chevronDown'" :size="14" />
           </template>
-          {{ sidebarCollapsed ? 'Show files' : 'Collapse' }}
         </IuButton>
       </div>
       <div v-show="!sidebarCollapsed" class="session-files__sidebar-content">
-        <IuSegmented
-          v-model="browseView"
-          class="session-files__view"
-          label="Browser view"
-          :options="[
-            { value: 'list', label: 'List' },
-            { value: 'heatmap', label: 'Heatmap' },
-          ]"
-        />
         <div v-if="!listed" class="session-files__state" aria-busy="true">
           <IuSkeleton shape="text" :rows="4" />
         </div>
@@ -918,21 +929,45 @@ html.is-desktop-shell .session-files--expanded {
   flex: none;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--iu-border-quiet);
 }
 .session-files__location {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--iu-text-2);
+  font: inherit;
   font-size: var(--iu-font-size-12);
+  text-align: left;
+}
+.session-files__location > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .session-files__location > .iu-icon {
-  margin-right: 4px;
+  flex: none;
   color: var(--iu-text-muted);
-  vertical-align: middle;
+}
+.session-files__location--link {
+  cursor: pointer;
+}
+.session-files__location--link:hover {
+  color: var(--iu-text);
+}
+.session-files__location--link:focus-visible {
+  outline: var(--iu-focus-ring);
+  outline-offset: var(--iu-focus-offset);
+  border-radius: var(--iu-radius-sm);
 }
 .session-files__state {
   padding: 8px 10px;
@@ -943,7 +978,7 @@ html.is-desktop-shell .session-files--expanded {
   border-bottom: 0;
 }
 .session-files__view {
-  margin: 4px 8px;
+  flex: none;
 }
 .session-files__listing {
   flex: 1;
@@ -1012,7 +1047,9 @@ html.is-desktop-shell .session-files--expanded {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px 8px;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--iu-border-quiet);
   background: var(--iu-surface);
 }
@@ -1023,6 +1060,8 @@ html.is-desktop-shell .session-files--expanded {
   align-items: center;
   gap: 2px;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--iu-border-strong) transparent;
 }
 .session-files__tab {
   flex: none;

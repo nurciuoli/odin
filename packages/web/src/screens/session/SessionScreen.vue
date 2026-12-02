@@ -782,28 +782,42 @@ function onDeleted() {
           @deleted="onDeleted"
         >
           <template #actions>
-            <IuButton size="sm" variant="ghost" :aria-pressed="filesOpen" @click="toggleFiles"
-              >Files</IuButton
-            >
             <IuButton
               v-if="sideThreads.length || asideOpen"
               size="sm"
               variant="ghost"
               :aria-pressed="sideShown"
               :aria-label="`Side threads (${sideThreads.length})`"
+              :title="`Side threads (${sideThreads.length})`"
               @click="openSide"
-              >Side {{ sideThreads.length }}</IuButton
             >
+              <template #icon><IuIcon name="message" :size="14" /></template>
+              {{ sideThreads.length }}
+            </IuButton>
+            <IuButton
+              size="sm"
+              variant="ghost"
+              icon-only
+              :aria-pressed="showWorkbench && tab === 'files'"
+              aria-label="Files"
+              title="Files"
+              @click="toggleFiles"
+            >
+              <template #icon><IuIcon name="folder" :size="14" /></template>
+            </IuButton>
             <IuButton
               ref="previewToggle"
               v-if="previewAvailable && !showWorkbench"
               size="sm"
               variant="ghost"
+              icon-only
               :aria-pressed="false"
               aria-label="Show preview"
+              title="Show preview"
               @click="togglePreview"
-              >Show preview</IuButton
             >
+              <template #icon><IuIcon name="panelRightOpen" :size="14" /></template>
+            </IuButton>
             <IuButton
               v-if="runningCount && !sideOpen"
               class="session-screen__running"
@@ -817,12 +831,13 @@ function onDeleted() {
             <IuButton
               variant="ghost"
               size="sm"
+              icon-only
               :aria-label="sideOpen ? 'Hide details' : 'Show details'"
               :title="sideOpen ? 'Hide details' : 'Show details'"
               :aria-pressed="sideOpen"
               @click="sideOpen = !sideOpen"
             >
-              Details
+              <template #icon><IuIcon name="panelRight" :size="14" /></template>
             </IuButton>
             <IuButton
               v-if="narrow && artifacts.length"
