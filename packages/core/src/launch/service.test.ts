@@ -8,7 +8,7 @@ import { PROJECT, setup } from "../sessions/test-setup.ts";
 import type { Services } from "../services.ts";
 import { createSecretsService } from "../secrets/service.ts";
 import { DEFAULT_APP_SETTINGS } from "../settings/service.ts";
-import { titleFromPrompt, validBranchName } from "./service.ts";
+import { isPlaceholderTitle, placeholderTitle, titleFromPrompt, validBranchName } from "./service.ts";
 
 const ID = "0123abcd-0000-4000-8000-000000000000";
 const status = (n: number) => (e: unknown) => e instanceof HttpError && e.status === n;
@@ -34,10 +34,11 @@ test("grok rejects a Claude or GPT model id", async () => {
   assert.equal(accepted.model, "grok-4.7");
 });
 
-test("basic plan: prompt, title from the first line, defaults from settings", async () => {
+test("basic plan: prompt, placeholder title, defaults from settings", async () => {
   const p = await plan({ prompt: { text: "\n  Fix the {{project}} build on {{branch}}\nDetails" } });
   assert.deepEqual(p.prompt, { text: "\n  Fix the demo build on main\nDetails" });
-  assert.equal(p.title, "Fix the demo build on main");
+  assert.match(p.title, /^New session · [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} (AM|PM)$/);
+  assert.ok(isPlaceholderTitle(p.title));
   assert.deepEqual([p.model, p.permissionMode, p.worktree, p.branch], [null, "default", false, null]);
   assert.deepEqual([p.mcpServers, p.tags], [{}, []]);
 });
@@ -55,7 +56,7 @@ test("request fields win; worktree branch from the title and id; variables fill;
 
 test("where: validated, mapped to the plan, and exclusive with worktree/branch", async () => {
   assert.deepEqual((await plan({ prompt: { text: "x" }, where: { kind: "checkout" } })).where, { kind: "checkout" });
-  const nw = await plan({ prompt: { text: "x" }, where: { kind: "new-worktree" } });
+  const nw = await plan({ prompt: { text: "x" }, title: "x", where: { kind: "new-worktree" } });
   assert.deepEqual([nw.worktree, nw.where], [true, { kind: "new-worktree", branch: "odin/x-0123abcd" }]);
   assert.deepEqual((await plan({ prompt: { text: "x" }, where: { kind: "new-worktree", branch: "feat/a" } })).where, { kind: "new-worktree", branch: "feat/a" });
   const br = await plan({ prompt: { text: "on {{branch}}" }, where: { kind: "branch", branch: "origin/feat/b" } });
@@ -167,7 +168,7 @@ test("template 400s: unknown template, errors, no prompt, unknown or empty libra
 });
 
 test("worktree branch comes from the title", async () => {
-  const p = await plan({ prompt: { text: "Crash on start" }, worktree: true });
+  const p = await plan({ prompt: { text: "Crash on start" }, title: "Crash on start", worktree: true });
   assert.equal(p.title, "Crash on start");
   assert.match(p.branch!, /^odin\/crash-on-start-/);
 });
@@ -179,6 +180,19 @@ test("validation: no prompt, bad fields, unknown project", async () => {
   await assert.rejects(plan({ prompt: { text: "x" }, branch: "a..b" }), status(400));
   await assert.rejects(plan({ prompt: { text: "x" }, tags: [1] as never }), status(400));
   await assert.rejects(plan({ prompt: { text: "x" }, project: "nope" }), status(404));
+});
+
+test("placeholderTitle formats local 12-hour time and is recognised", () => {
+  assert.equal(placeholderTitle(new Date(2026, 11, 1, 14, 32)), "New session · Dec 1, 2:32 PM");
+  assert.equal(placeholderTitle(new Date(2026, 0, 15, 0, 5)), "New session · Jan 15, 12:05 AM");
+  assert.equal(placeholderTitle(new Date(2026, 5, 3, 12, 0)), "New session · Jun 3, 12:00 PM");
+  assert.ok(isPlaceholderTitle("New session · Dec 1, 2:32 PM"));
+  assert.ok(!isPlaceholderTitle("New session ideas"));
+  assert.ok(!isPlaceholderTitle("Fix the login"));
+});
+
+test("an explicit title wins over the placeholder", async () => {
+  assert.equal((await plan({ prompt: { text: "x" }, title: "  Mine " })).title, "Mine");
 });
 
 test("validBranchName and titleFromPrompt", () => {

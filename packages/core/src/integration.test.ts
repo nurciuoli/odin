@@ -135,7 +135,7 @@ test("seams: a worktree session runs in a real worktree; refreshOutput measures 
   const app = await startApp({ harnesses: { claude: fakeHarness() } });
   try {
     assert.equal((await post(app, "/api/projects", { path: repo.path })).status, 201);
-    const s = (await (await post(app, "/api/sessions", { project: "demo", prompt: { text: "first" }, worktree: true })).json()) as Session;
+    const s = (await (await post(app, "/api/sessions", { project: "demo", prompt: { text: "first" }, title: "first", worktree: true })).json()) as Session;
     assert.equal(s.workspace.kind, "worktree");
     assert.ok(s.cwd.startsWith(realpathSync.native(app.config.worktreesDir)), s.cwd);
     assert.match(s.branch ?? "", /^odin\/first-[0-9a-f]{8}$/);
