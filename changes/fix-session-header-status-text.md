@@ -1,0 +1,1 @@
+- The session header shows only the flock beside the title; the state word and activity text are gone, and the flock's screen-reader label still says them.

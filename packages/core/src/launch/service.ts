@@ -20,6 +20,21 @@ export function titleFromPrompt(text: string): string {
   return line.length > 120 ? `${line.slice(0, 119).trimEnd()}â€¦` : line;
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const PLACEHOLDER_RE = /^New session · (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{1,2}:\d{2} (AM|PM)$/;
+
+/** Temporary title for a new session until the harness names it: `New session · Dec 1, 2:32 PM` (server local time). */
+export function placeholderTitle(now: Date): string {
+  const h = now.getHours();
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return `New session · ${MONTHS[now.getMonth()]} ${now.getDate()}, ${h % 12 || 12}:${minutes} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** True for a title made by `placeholderTitle`. */
+export function isPlaceholderTitle(title: string): boolean {
+  return PLACEHOLDER_RE.test(title);
+}
+
 function bad(message: string): never {
   throw new HttpError(400, message);
 }
@@ -81,7 +96,7 @@ export function whereOf(raw: unknown): LaunchWhere | undefined {
   }
 }
 
-export function createLaunchService(_deps: Deps, services: Services): LaunchService {
+export function createLaunchService(deps: Deps, services: Services): LaunchService {
   /** Fills `${secret:NAME}` from the vault. Values exist only in the returned start options, never stored. */
   function withSecrets(id: string, s: McpServerStart): McpServerStart {
     const fill = (text: string) => (text.includes("${secret:") ? services.secrets.fill(text, `MCP server ${id}`) : text);
@@ -144,8 +159,8 @@ export function createLaunchService(_deps: Deps, services: Services): LaunchServ
       const defaults = settings.harnessDefaults?.[harnessId] ?? settings.harnessDefaults?.[family];
       const mode = req.permissionMode ?? defaults?.permissionMode ?? (family === "claude" ? settings.defaultPermissionMode : "default");
       const selectedModel = req.model?.trim() ?? defaults?.model ?? (family === "claude" ? settings.defaultModel : null);
-      const harness = _deps.harnesses[harnessId];
-      if (!harness || !Object.hasOwn(_deps.harnesses, harnessId)) bad(`unknown harness ${harnessId}`);
+      const harness = deps.harnesses[harnessId];
+      if (!harness || !Object.hasOwn(deps.harnesses, harnessId)) bad(`unknown harness ${harnessId}`);
       if (req.runtimeOptions !== undefined) runtimeOptions(req.runtimeOptions, harness.capabilities);
       if (projects.length > 1 && harness.capabilities?.additionalDirectories === false) bad(`${harnessId} does not support additional project directories`);
       if (harness.capabilities && !harness.capabilities.permissionModes.includes(mode)) bad(`${harnessId} does not support permission mode ${mode}`);
@@ -179,7 +194,7 @@ export function createLaunchService(_deps: Deps, services: Services): LaunchServ
         }
         if (current) values.branch = current;
       }
-      const title = (req.title?.trim() || titleFromPrompt(fillPrompt(promptText, values)) || "Untitled session").slice(0, 200);
+      const title = (req.title?.trim() || placeholderTitle(deps.now())).slice(0, 200);
       const newBranch = worktree && (!asked || asked.kind === "new-worktree") ? ((asked?.kind === "new-worktree" ? asked.branch : req.branch) ?? sessionBranch(title, sessionId)) : null;
       const where: LaunchWhere = asked && asked.kind !== "new-worktree" ? asked : worktree ? { kind: "new-worktree", branch: newBranch! } : { kind: "checkout" };
       let branch = newBranch;

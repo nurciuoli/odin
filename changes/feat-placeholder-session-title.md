@@ -1,0 +1,1 @@
+- New sessions start with a temporary title such as "New session · Dec 1, 2:32 PM" instead of the first prompt, until the agent generates a name. A title you set yourself is never replaced.

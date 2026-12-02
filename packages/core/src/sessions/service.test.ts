@@ -134,7 +134,7 @@ test("start: record exists at once, events update it, SSE goes out, transcript i
     const started = await s.sessions.start({ project: PROJECT, prompt: { text: "hello there\nmore" } });
     assert.equal(started.state, "running");
     assert.equal(started.origin, "odin");
-    assert.equal(started.title, "hello there");
+    assert.match(started.title, /^New session · /);
     assert.equal(started.harness, "claude");
     assert.equal(started.cwd, s.projectPath);
     assert.equal(started.branch, "main");
@@ -272,7 +272,7 @@ test("end â†’ ended; sending to an ended session resumes it with `resume`", asyn
 test("fork without a prompt: stored copy, idle, parentId, baseline, copied fields", async () => {
   const s = setup();
   try {
-    const st = await s.sessions.start({ project: PROJECT, prompt: { text: "base" }, tags: ["x"] });
+    const st = await s.sessions.start({ project: PROJECT, prompt: { text: "base" }, title: "base", tags: ["x"] });
     await idle(s, st.id);
     const f = await s.sessions.fork(st.id, {});
     assert.notEqual(f.id, st.id);
@@ -358,6 +358,7 @@ test("discover gives hook-created sessions the harness's generated name, but kee
 test("chosenTitle withholds placeholders and prompt-derived titles", () => {
   const prompt = "  \nFix the login redirect\nand more";
   assert.equal(chosenTitle("Untitled session", prompt), undefined);
+  assert.equal(chosenTitle("New session · Dec 1, 2:32 PM", prompt), undefined);
   assert.equal(chosenTitle("  ", prompt), undefined);
   assert.equal(chosenTitle("Fix the login redirect", prompt), undefined);
   const long = "a".repeat(200);
@@ -625,7 +626,7 @@ test("a harness that throws on start â†’ record failed, 502", async () => {
 test("worktree start calls createWorktree with the planned branch", async () => {
   const s = setup();
   try {
-    const st = await s.sessions.start({ project: PROJECT, prompt: { text: "Fix the thing" }, worktree: true });
+    const st = await s.sessions.start({ project: PROJECT, prompt: { text: "Fix the thing" }, title: "Fix the thing", worktree: true });
     assert.equal(s.worktrees.length, 1);
     assert.match(s.worktrees[0]!.branch, /^odin\/fix-the-thing-[0-9a-f]{8}$/);
     assert.equal(st.branch, s.worktrees[0]!.branch);
