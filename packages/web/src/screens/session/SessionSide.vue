@@ -36,7 +36,6 @@ import TaskGroups from './TaskGroups.vue'
 import TaskStrip from './TaskStrip.vue'
 import { buildTaskTree, limitRows } from './taskTree'
 import { fileChanges, latestPlan, latestPlanFile } from './workbench'
-import { touchedFiles, type FileTouch } from './fileActivity'
 import { IuMarkdown } from '@/components/Markdown'
 import {
   CACHE_CLOCK_MS,
@@ -120,16 +119,6 @@ const todosDone = computed(() => props.session.todos.filter(t => t.status === 'c
 
 // ── files and changes ──
 const files = computed(() => fileChanges(props.session.transcript))
-const touched = computed(() =>
-  touchedFiles(props.session.transcript, {
-    pending: props.session.pending,
-    running: props.session.state === 'running',
-    root: props.session.cwd,
-  }).filter(f => f.inside),
-)
-const TOUCHED_SHOWN = 12
-const touchLabel = (t?: FileTouch) =>
-  t ? (t.meta ? `${t.verb.done} · ${t.meta}` : t.verb.done) : ''
 const totals = computed(() => ({
   added: files.value.reduce((n, f) => n + f.added, 0),
   removed: files.value.reduce((n, f) => n + f.removed, 0),
@@ -656,47 +645,6 @@ function addTag(e: KeyboardEvent) {
             <span class="session-side__trail">{{ ctxPct }}%</span>
           </span>
         </div>
-        <div
-          class="session-side__row"
-          role="group"
-          :aria-label="`Files touched, ${touched.length}`"
-        >
-          <IuIcon name="file" :size="14" />
-          <IuHoverCard
-            placement="right-start"
-            label="Files touched"
-            :width="360"
-            :disabled="!touched.length"
-          >
-            <span
-              class="session-side__config session-side__peek"
-              :tabindex="touched.length ? 0 : undefined"
-            >
-              <span>Files touched</span>
-              <span class="session-side__trail">{{ touched.length || 'None' }}</span>
-            </span>
-            <template #card>
-              <div class="hc">
-                <header class="hc__head"><span class="hc__title">Files touched</span></header>
-                <p class="hc__state">
-                  {{ touched.length }} {{ touched.length === 1 ? 'file' : 'files' }} read or changed
-                  this session
-                </p>
-                <ul class="hc__list">
-                  <li v-for="file in touched.slice(0, TOUCHED_SHOWN)" :key="file.path">
-                    <span class="hc__mono session-side__touched">{{
-                      file.path.replace(session.cwd + '/', '')
-                    }}</span>
-                    <span class="hc__dim hc__li-title">{{ touchLabel(file.touches[0]) }}</span>
-                  </li>
-                </ul>
-                <p v-if="touched.length > TOUCHED_SHOWN" class="hc__state">
-                  and {{ touched.length - TOUCHED_SHOWN }} more
-                </p>
-              </div>
-            </template>
-          </IuHoverCard>
-        </div>
       </div>
 
       <div class="session-side__tags" aria-label="Tags">
@@ -1090,17 +1038,10 @@ details[open] > .session-side__summary .session-side__caret {
 .session-side__overview {
   margin-top: 8px;
 }
-.session-side__peek[tabindex]:focus-visible,
 .session-side__cache:focus-visible {
   outline: var(--iu-focus-ring);
   outline-offset: var(--iu-focus-offset);
   border-radius: var(--iu-radius-sm);
-}
-.session-side__touched {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* Every row is as tall as the 24px icon buttons some carry, so rows with and without actions line up. */
 .session-side__row {

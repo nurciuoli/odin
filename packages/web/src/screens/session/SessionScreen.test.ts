@@ -473,26 +473,9 @@ describe('SessionScreen', () => {
     expect(tasks).toBeTruthy()
     expect(side.find('#side-plan').exists()).toBe(false)
   })
-  it('opens a file this session read from Details, not from the file browser', async () => {
-    const api = createMockApi()
-    const session = api.db.sessions.find(s => s.id === FIXTURE_SESSION_IDS.idle)!
-    api.db.transcripts[session.id] = [
-      {
-        kind: 'tool',
-        id: 'read-notes',
-        name: 'Read',
-        at: null,
-        parentToolUseId: null,
-        input: { file_path: `${session.cwd}/README.md` },
-        result: { ok: true, text: 'alpha\nbeta\n', truncated: false },
-      },
-    ]
-    await mountSession(session.id, api)
-    // The files this session touched are an overview row with a hover/focus card, not a section.
-    const row = wrapper!.find('[aria-label="Files touched, 1"]')
-    expect(row.text()).toContain('1')
-    await row.find('[tabindex="0"]').trigger('focusin')
-    expect(row.exists()).toBe(true)
+  it('has no Files touched row or This session section in Details', async () => {
+    await mountSession(FIXTURE_SESSION_IDS.idle)
+    expect(wrapper!.find('[aria-label^="Files touched"]').exists()).toBe(false)
     expect(wrapper!.find('#side-session-files').exists()).toBe(false)
   })
   it('shows the transcript, the header and the open prompt of a waiting session', async () => {
