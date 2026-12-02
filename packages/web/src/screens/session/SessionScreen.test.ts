@@ -165,12 +165,13 @@ describe('SessionScreen', () => {
     await flushPromises()
     expect(wrapper!.find('.session-workbench__drag-shield').exists()).toBe(false)
 
-    const close = wrapper!.find('[aria-label="Hide preview"]')
+    const close = wrapper!.find('[aria-label="Hide workspace"]')
     await close.trigger('click')
     await flushPromises()
-    expect(wrapper!.find('[aria-label="Show preview"]').exists()).toBe(true)
+    expect(wrapper!.get('[aria-label="Workspace"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper!.get('[aria-label="Workspace"]').attributes('title')).toBe('Show workspace')
     expect(wrapper!.find('iframe').element).toBe(frame)
-    await wrapper!.find('[aria-label="Show preview"]').trigger('click')
+    await wrapper!.get('[aria-label="Workspace"]').trigger('click')
     await flushPromises()
     expect(wrapper!.find('iframe').element).toBe(frame)
   })
@@ -292,7 +293,7 @@ describe('SessionScreen', () => {
     await mountSession(id, api)
     const frame = wrapper!.find('iframe').element
     await textarea().setValue('Parent draft')
-    await wrapper!.get('[aria-label="Files"]').trigger('click')
+    await wrapper!.get('[aria-label="Workspace"]').trigger('click')
     await flushPromises()
     await vi.waitFor(() =>
       expect(

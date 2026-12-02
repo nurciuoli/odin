@@ -56,7 +56,7 @@ const paneTitle = computed(
       tab.value
     ],
 )
-const closeLabel = computed(() => (tab.value === 'files' ? 'Hide workspace' : 'Hide preview'))
+const closeLabel = computed(() => 'Hide workspace')
 watch(stackedArtifact, stacked => {
   if (stacked) filesTab.value = 'files'
 })

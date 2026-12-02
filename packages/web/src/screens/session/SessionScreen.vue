@@ -444,9 +444,14 @@ async function closePreview() {
   await nextTick()
   previewToggle.value?.$el.focus()
 }
-function togglePreview() {
-  if (showWorkbench.value) void closePreview()
-  else previewDismissed.value = false
+// One toggle for the whole workspace panel (files, changes, environment and the artifact preview).
+function toggleWorkspace() {
+  if (showWorkbench.value) return void closePreview()
+  previewDismissed.value = false
+  if (!previewAvailable.value) {
+    filesOpen.value = true
+    workbenchTab.value = 'files'
+  }
 }
 watch(narrow, n => {
   if (!n) drawerOpen.value = false
@@ -795,28 +800,16 @@ function onDeleted() {
               {{ sideThreads.length }}
             </IuButton>
             <IuButton
-              size="sm"
-              variant="ghost"
-              icon-only
-              :aria-pressed="showWorkbench && tab === 'files'"
-              aria-label="Files"
-              title="Files"
-              @click="toggleFiles"
-            >
-              <template #icon><IuIcon name="folder" :size="14" /></template>
-            </IuButton>
-            <IuButton
               ref="previewToggle"
-              v-if="previewAvailable && !showWorkbench"
               size="sm"
               variant="ghost"
               icon-only
-              :aria-pressed="false"
-              aria-label="Show preview"
-              title="Show preview"
-              @click="togglePreview"
+              :aria-pressed="showWorkbench"
+              aria-label="Workspace"
+              :title="showWorkbench ? 'Hide workspace' : 'Show workspace'"
+              @click="toggleWorkspace"
             >
-              <template #icon><IuIcon name="panelRightOpen" :size="14" /></template>
+              <template #icon><IuIcon name="folderTree" :size="14" /></template>
             </IuButton>
             <IuButton
               v-if="runningCount && !sideOpen"
