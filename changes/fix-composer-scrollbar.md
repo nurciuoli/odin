@@ -1,0 +1,1 @@
+- Fixed the Home composer showing a bright native scrollbar while empty: it now re-measures when its width settles, and the composer and text fields use a thin themed scrollbar.

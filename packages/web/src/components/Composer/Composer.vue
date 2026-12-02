@@ -150,7 +150,8 @@ function autosize() {
   const max = lineHeight * props.maxRows
   const min = lineHeight * Math.max(1, Math.min(props.minRows, props.maxRows))
   el.style.height = `${Math.max(min, Math.min(el.scrollHeight, max))}px`
-  el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden'
+  // a pixel of slack: fractional line heights round scrollHeight up
+  el.style.overflowY = el.scrollHeight > max + 1 ? 'auto' : 'hidden'
 }
 
 function updateCaret() {
@@ -497,15 +498,30 @@ watch(
   { flush: 'post' },
 )
 
+let resizeObserver: ResizeObserver | null = null
+
 onMounted(() => {
   updateCaret()
   autosize()
   window.addEventListener('resize', autosize)
+  // measured at mount the textarea can be hidden or not yet laid out (scrollHeight
+  // then counts a one-character-wide column); re-measure whenever its width settles
+  if (textarea.value && typeof ResizeObserver !== 'undefined') {
+    let width = textarea.value.clientWidth
+    resizeObserver = new ResizeObserver(() => {
+      const next = textarea.value?.clientWidth ?? 0
+      if (next === width) return
+      width = next
+      autosize()
+    })
+    resizeObserver.observe(textarea.value)
+  }
   if (props.autofocus) textarea.value?.focus()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', autosize)
+  resizeObserver?.disconnect()
 })
 </script>
 
@@ -779,6 +795,9 @@ onBeforeUnmount(() => {
   background: transparent;
   resize: none;
   overflow-y: hidden;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--iu-border-strong) transparent;
   color: var(--iu-text);
   font-family: var(--iu-font-sans);
   font-size: var(--iu-font-size-14);
