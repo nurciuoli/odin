@@ -20,26 +20,29 @@ import { IuFilePath } from '@/components/FilePath'
 import { IuMeter } from '@/components/Meter'
 import { IuSegmented } from '@/components/Segmented'
 import FileHeatmap, { type HeatItem } from '@/screens/shared/FileHeatmap.vue'
-import { IuProperty, IuPropertyList, type PropertyItem } from '@/components/PropertyList'
+import { IuPropertyList, type PropertyItem } from '@/components/PropertyList'
 import type { ActivityItem } from '@/components/ActivityStrip/ActivityStrip.vue'
 import type { TaskActivity } from '@odin/shared/harness'
 import { IuStatusDot } from '@/components/StatusDot'
 import { useToast } from '@/components/Toast'
-import type { Status } from '@/styles/status'
+import { statusLabel, type Status } from '@/styles/status'
 import { harnessLabel } from '@/screens/shared/format'
 import BranchChip from '@/screens/git/BranchChip.vue'
 import { contextWindow } from './sessionView'
 import BranchStatusCard from './BranchStatusCard.vue'
 import { useRuntimeConfig } from './useRuntimeConfig'
 import TaskLanes from './TaskLanes.vue'
+import TaskGroups from './TaskGroups.vue'
 import TaskStrip from './TaskStrip.vue'
 import { buildTaskTree, limitRows } from './taskTree'
 import { fileChanges, latestPlan, latestPlanFile } from './workbench'
 import { touchedFiles, type FileTouch } from './fileActivity'
 import { IuMarkdown } from '@/components/Markdown'
 import {
+  CACHE_CLOCK_MS,
+  cacheState,
+  spanText,
   TOKEN_LABEL,
-  activeShare,
   cacheHitRate,
   changeSplit,
   duration,
@@ -124,6 +127,7 @@ const touched = computed(() =>
     root: props.session.cwd,
   }).filter(f => f.inside),
 )
+const TOUCHED_SHOWN = 12
 const touchLabel = (t?: FileTouch) =>
   t ? (t.meta ? `${t.verb.done} · ${t.meta}` : t.verb.done) : ''
 const totals = computed(() => ({
@@ -150,7 +154,20 @@ const mostChanged = computed(() => Math.max(1, ...files.value.map(f => f.added +
 // ── disclosures: context details and finished tasks start closed ──
 const contextOpen = ref(false)
 const liveTasks = computed(() => props.tasks.filter(t => t.status === 'running'))
-const doneTasks = computed(() => props.tasks.filter(t => t.status !== 'running'))
+// The header says it with dots and counts: the same status vocabulary as the task nodes, no words, zero counts left out.
+const TASK_COUNT_ORDER: Status[] = ['running', 'awaiting', 'ok', 'failed', 'cancelled']
+const taskCounts = computed(() =>
+  TASK_COUNT_ORDER.map(status => ({
+    status,
+    n: props.tasks.filter(t => t.status === status).length,
+    label: statusLabel[status].toLowerCase(),
+  })).filter(c => c.n > 0),
+)
+const taskCountText = computed(() =>
+  taskCounts.value.length
+    ? taskCounts.value.map(c => `${c.n} ${c.label}`).join(', ')
+    : 'No background tasks',
+)
 // Recent is the live view, which drops finished commands at once and finished agents after a few minutes.
 // Full is every process still on this session's transcript, so a cleared branch can be opened again.
 const treeView = ref('recent')
@@ -182,23 +199,26 @@ const mixLabel = computed(
     `Token mix: ${mix.value.map(m => `${TOKEN_LABEL[m.kind]} ${Math.round(m.pct)}%`).join(', ')}`,
 )
 const cacheHit = computed(() => cacheHitRate(props.session.metrics.tokens))
-const costPerTurn = computed(() => {
-  const { costUsd, turns } = props.session.metrics
-  return costUsd !== null && turns > 0 ? `$${(costUsd / turns).toFixed(2)} / turn` : null
-})
-const activePct = computed(() =>
-  activeShare(props.session.metrics.activeMs, props.session.metrics.wallMs),
+// Cache read and write are one line with the details in a card; the rows list what is left.
+const tokenRows = computed(() => mix.value.filter(m => m.kind === 'input' || m.kind === 'output'))
+const cacheTokens = computed(() => props.session.metrics.tokens)
+const cacheSummary = computed(() =>
+  cacheHit.value === null ? '—' : `${Math.round(cacheHit.value * 100)}% hit`,
 )
+// Warm or cold from the last run (the nearest thing to the last model request) and a clock that re-checks itself.
+const cacheNow = ref(Date.now())
+const cacheClock = setInterval(() => (cacheNow.value = Date.now()), CACHE_CLOCK_MS)
+onBeforeUnmount(() => clearInterval(cacheClock))
+const cache = computed(() => cacheState(runAt.value, cacheNow.value, props.session.metrics.tokens))
+const CACHE_WORD = { warm: 'Warm', cold: 'Cold', unknown: 'No cache yet' } as const
 const metrics = computed<PropertyItem[]>(() => {
   const m = props.session.metrics
-  const list: PropertyItem[] = [
+  return [
     { label: 'Turns', value: String(m.turns), mono: true },
     { label: 'Tool calls', value: String(m.toolCalls), mono: true },
     { label: 'Active', value: duration(m.activeMs), mono: true },
     { label: 'Wall', value: duration(m.wallMs), mono: true },
   ]
-  if (m.commits !== null) list.push({ label: 'Commits', value: String(m.commits), mono: true })
-  return list
 })
 
 // ── quick links ──
@@ -302,6 +322,18 @@ function addTag(e: KeyboardEvent) {
   <div class="session-side">
     <div class="session-side__top">
       <div class="session-side__meta" aria-label="Session workspace">
+        <div class="session-side__row" role="group" aria-label="Last run">
+          <IuIcon name="clock" :size="14" />
+          <span class="session-side__config">
+            <span>Last run</span>
+            <span class="session-side__trail">
+              <time v-if="runAt" :datetime="runAt" :title="runAt">{{
+                formatTimestamp.format(new Date(runAt))
+              }}</time>
+              <span v-else>—</span>
+            </span>
+          </span>
+        </div>
         <BranchChip :session="session" @changes="emit('changes')">
           <template #trigger="{ toggle, open, label, chipLabel, status, changedCount }">
             <div class="session-side__row" aria-label="Branch">
@@ -550,6 +582,123 @@ function addTag(e: KeyboardEvent) {
         </div>
       </div>
 
+      <div class="session-side__meta session-side__overview" aria-label="Session overview">
+        <div
+          v-for="name in session.projects ?? [session.project]"
+          :key="name"
+          class="session-side__row"
+        >
+          <IuHoverCard
+            v-if="name === session.project && worktree"
+            placement="bottom-start"
+            label="Worktree"
+          >
+            <span class="session-side__glyph" tabindex="0" role="img" aria-label="Worktree">
+              <IuIcon name="folderTree" :size="14" class="hc__tone--worktree" />
+            </span>
+            <template #card
+              ><WorktreeHoverCard :project="name" :path="worktree.path" :branch="worktree.branch"
+            /></template>
+          </IuHoverCard>
+          <IuIcon v-else name="folder" :size="14" />
+          <IuHoverCard placement="bottom-start" :label="`${name} overview`">
+            <RouterLink class="session-side__link" :to="`/p/${name}`">{{ name }}</RouterLink>
+            <template #card><ProjectHoverCard :name="name" /></template>
+          </IuHoverCard>
+          <span v-if="name !== session.project && extraBranch[name]" class="session-side__mono">{{
+            extraBranch[name]
+          }}</span>
+          <span class="session-side__grow" />
+          <span v-if="folderPath(name)" class="session-side__acts">
+            <IuButton
+              variant="ghost"
+              size="sm"
+              icon-only
+              :aria-label="`Copy path of ${name}`"
+              :title="`Copy path: ${folderPath(name)}`"
+              @click="copy('path', folderPath(name)!)"
+            >
+              <template #icon><IuIcon name="copy" :size="14" /></template>
+            </IuButton>
+            <IuButton
+              v-if="desktop"
+              variant="ghost"
+              size="sm"
+              icon-only
+              :aria-label="`Show ${name} in files`"
+              title="Show in file manager"
+              @click="openIn('files', 'folder', folderPath(name)!)"
+            >
+              <template #icon><IuIcon name="external" :size="14" /></template>
+            </IuButton>
+          </span>
+        </div>
+        <div
+          class="session-side__row"
+          role="group"
+          :aria-label="`Cost, ${money(session.metrics.costUsd)}`"
+        >
+          <IuIcon name="tag" :size="14" />
+          <span class="session-side__config">
+            <span>Cost</span>
+            <span class="session-side__trail">{{ money(session.metrics.costUsd) }}</span>
+          </span>
+        </div>
+        <div
+          v-if="ctxPct !== null"
+          class="session-side__row"
+          role="group"
+          :aria-label="`Context, ${ctxPct}% of the window used`"
+        >
+          <IuIcon name="board" :size="14" />
+          <span class="session-side__config">
+            <span>Context</span>
+            <span class="session-side__trail">{{ ctxPct }}%</span>
+          </span>
+        </div>
+        <div
+          class="session-side__row"
+          role="group"
+          :aria-label="`Files touched, ${touched.length}`"
+        >
+          <IuIcon name="file" :size="14" />
+          <IuHoverCard
+            placement="right-start"
+            label="Files touched"
+            :width="360"
+            :disabled="!touched.length"
+          >
+            <span
+              class="session-side__config session-side__peek"
+              :tabindex="touched.length ? 0 : undefined"
+            >
+              <span>Files touched</span>
+              <span class="session-side__trail">{{ touched.length || 'None' }}</span>
+            </span>
+            <template #card>
+              <div class="hc">
+                <header class="hc__head"><span class="hc__title">Files touched</span></header>
+                <p class="hc__state">
+                  {{ touched.length }} {{ touched.length === 1 ? 'file' : 'files' }} read or changed
+                  this session
+                </p>
+                <ul class="hc__list">
+                  <li v-for="file in touched.slice(0, TOUCHED_SHOWN)" :key="file.path">
+                    <span class="hc__mono session-side__touched">{{
+                      file.path.replace(session.cwd + '/', '')
+                    }}</span>
+                    <span class="hc__dim hc__li-title">{{ touchLabel(file.touches[0]) }}</span>
+                  </li>
+                </ul>
+                <p v-if="touched.length > TOUCHED_SHOWN" class="hc__state">
+                  and {{ touched.length - TOUCHED_SHOWN }} more
+                </p>
+              </div>
+            </template>
+          </IuHoverCard>
+        </div>
+      </div>
+
       <div class="session-side__tags" aria-label="Tags">
         <IuBadge
           v-for="t in session.tags"
@@ -570,22 +719,6 @@ function addTag(e: KeyboardEvent) {
       </div>
     </div>
 
-    <section class="session-side__section" aria-label="Session timestamps">
-      <IuPropertyList density="compact" label-width="96px">
-        <IuProperty label="Last run">
-          <time v-if="runAt" :datetime="runAt" :title="runAt">{{
-            formatTimestamp.format(new Date(runAt))
-          }}</time>
-          <span v-else>—</span>
-        </IuProperty>
-        <IuProperty label="Last updated">
-          <time :datetime="session.updatedAt" :title="session.updatedAt">{{
-            formatTimestamp.format(new Date(session.updatedAt))
-          }}</time>
-        </IuProperty>
-      </IuPropertyList>
-    </section>
-
     <section class="session-side__section" aria-labelledby="side-context">
       <h2 id="side-context" class="session-side__title">
         <button
@@ -597,9 +730,6 @@ function addTag(e: KeyboardEvent) {
         >
           <span>Context</span>
           <IuIcon :name="contextOpen ? 'chevronDown' : 'chevronRight'" :size="14" />
-          <span class="session-side__grow" />
-          <span class="session-side__pct">{{ money(session.metrics.costUsd) }}</span>
-          <span v-if="ctxPct !== null" class="session-side__pct">{{ ctxPct }}%</span>
         </button>
         <IuMeter
           v-if="ctxUsed !== null"
@@ -611,7 +741,7 @@ function addTag(e: KeyboardEvent) {
           intent="auto"
           layout="inline"
         >
-          <!-- the percentage beside the title says it; the warning glyph stays -->
+          <!-- the percentage is in the overview above; the warning glyph stays -->
           <template #value><span /></template>
         </IuMeter>
       </h2>
@@ -629,7 +759,7 @@ function addTag(e: KeyboardEvent) {
           />
         </div>
         <dl class="session-side__kv">
-          <div v-for="m in mix" :key="m.kind" class="session-side__kv-row">
+          <div v-for="m in tokenRows" :key="m.kind" class="session-side__kv-row">
             <dt>
               <span
                 class="session-side__swatch"
@@ -639,32 +769,66 @@ function addTag(e: KeyboardEvent) {
             </dt>
             <dd class="session-side__mono">{{ fmt(m.value) }}</dd>
           </div>
-          <div class="session-side__kv-row">
-            <dt>Cache hit</dt>
-            <dd class="session-side__mono">
-              {{ cacheHit === null ? '—' : `${Math.round(cacheHit * 100)}%` }}
-            </dd>
-          </div>
-          <div class="session-side__kv-row">
-            <dt>Cost</dt>
-            <dd class="session-side__mono">
-              {{ money(session.metrics.costUsd) }}
-              <span v-if="costPerTurn" class="session-side__sub">· {{ costPerTurn }}</span>
-            </dd>
+          <div>
+            <IuHoverCard placement="right-start" label="Cache" :width="280">
+              <button
+                type="button"
+                class="session-side__kv-row session-side__cache"
+                :aria-label="`Cache, ${CACHE_WORD[cache.state]}, ${cacheSummary}`"
+              >
+                <span class="session-side__cache-name">Cache</span>
+                <span class="session-side__cache-val">
+                  <span class="session-side__mono">{{ cacheSummary }}</span>
+                  <span class="session-side__temp" :data-temp="cache.state">
+                    <span class="session-side__temp-dot" aria-hidden="true" />{{
+                      CACHE_WORD[cache.state]
+                    }}
+                  </span>
+                </span>
+              </button>
+              <template #card>
+                <div class="hc">
+                  <header class="hc__head"><span class="hc__title">Cache</span></header>
+                  <p class="hc__state">Prompt tokens served from the cache instead of resent.</p>
+                  <dl class="hc__props">
+                    <div>
+                      <dt>State</dt>
+                      <dd>
+                        {{ CACHE_WORD[cache.state] }}
+                        <template v-if="cache.state === 'warm'"
+                          >· {{ spanText(cache.leftMs) }} left</template
+                        ><template v-else-if="cache.state === 'cold'">· expired</template>
+                      </dd>
+                    </div>
+                    <div v-if="cache.state !== 'unknown'">
+                      <dt>Last request</dt>
+                      <dd class="hc__mono">{{ spanText(cache.sinceMs) }} ago</dd>
+                    </div>
+                    <div>
+                      <dt>Hit rate</dt>
+                      <dd class="hc__mono">
+                        {{ cacheHit === null ? '—' : `${Math.round(cacheHit * 100)}%` }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Read</dt>
+                      <dd class="hc__mono">{{ fmt(cacheTokens.cacheRead) }} tokens</dd>
+                    </div>
+                    <div>
+                      <dt>Write</dt>
+                      <dd class="hc__mono">{{ fmt(cacheTokens.cacheWrite) }} tokens</dd>
+                    </div>
+                    <div>
+                      <dt>Uncached input</dt>
+                      <dd class="hc__mono">{{ fmt(cacheTokens.input) }} tokens</dd>
+                    </div>
+                  </dl>
+                </div>
+              </template>
+            </IuHoverCard>
           </div>
         </dl>
         <IuPropertyList :items="metrics" density="compact" label-width="96px" />
-        <div
-          v-if="activePct !== null"
-          class="session-side__bar session-side__bar--thin"
-          role="img"
-          :aria-label="`Active ${Math.round(activePct * 100)}% of wall time`"
-        >
-          <span
-            class="session-side__seg session-side__seg--active"
-            :style="{ width: `${activePct * 100}%` }"
-          />
-        </div>
       </div>
     </section>
 
@@ -767,9 +931,34 @@ function addTag(e: KeyboardEvent) {
       <summary id="side-tasks" class="session-side__summary">
         <span>Background tasks</span>
         <IuIcon name="chevronRight" :size="14" class="session-side__caret" />
-        <span class="session-side__summary-value"
-          >{{ liveTasks.length }} running, {{ doneTasks.length }} finished</span
-        >
+        <IuHoverCard placement="bottom-start" label="Background tasks" :width="220">
+          <span
+            class="session-side__summary-value session-side__counts"
+            tabindex="0"
+            role="group"
+            :aria-label="taskCountText"
+            @click.prevent
+          >
+            <span v-for="c in taskCounts" :key="c.status" class="session-side__count-item">
+              <IuStatusDot :status="c.status" :label="c.label" :size="8" />
+              <span class="session-side__mono" aria-hidden="true">{{ c.n }}</span>
+            </span>
+            <span v-if="!taskCounts.length" aria-hidden="true">—</span>
+          </span>
+          <template #card>
+            <div class="hc">
+              <header class="hc__head"><span class="hc__title">Background tasks</span></header>
+              <ul v-if="taskCounts.length" class="hc__list">
+                <li v-for="c in taskCounts" :key="c.status">
+                  <IuStatusDot :status="c.status" :label="c.label" :size="8" decorative />
+                  <span class="hc__mono">{{ c.n }}</span>
+                  <span class="hc__dim hc__li-title">{{ c.label }}</span>
+                </li>
+              </ul>
+              <p v-else class="hc__state">No background tasks.</p>
+            </div>
+          </template>
+        </IuHoverCard>
         <!-- shown only while the section is closed: the shape of the run, the expanded graph's small cousin -->
         <TaskStrip
           v-if="recentRows.shown.length"
@@ -788,8 +977,15 @@ function addTag(e: KeyboardEvent) {
           { value: 'all', label: 'Full tree' },
         ]"
       />
+      <TaskGroups
+        v-if="treeView === 'recent' && laneRows.shown.length"
+        :nodes="laneRows.shown"
+        :now="now"
+        :hidden="laneRows.hidden"
+        @select="emit('openTask', $event)"
+      />
       <TaskLanes
-        v-if="laneRows.shown.length"
+        v-else-if="laneRows.shown.length"
         :nodes="laneRows.shown"
         :now="now"
         :hidden="laneRows.hidden"
@@ -797,82 +993,6 @@ function addTag(e: KeyboardEvent) {
         @select="emit('openTask', $event)"
       />
       <p v-else class="session-side__none">No background tasks.</p>
-    </details>
-
-    <details class="session-side__section" aria-labelledby="side-session-files">
-      <summary id="side-session-files" class="session-side__summary">
-        <span>This session</span>
-        <IuIcon name="chevronRight" :size="14" class="session-side__caret" />
-        <span class="session-side__summary-value">{{
-          touched.length ? `${touched.length} ${touched.length === 1 ? 'file' : 'files'}` : 'None'
-        }}</span>
-      </summary>
-      <div class="session-side__meta session-side__projects" aria-label="Projects">
-        <div
-          v-for="name in session.projects ?? [session.project]"
-          :key="name"
-          class="session-side__row"
-        >
-          <IuHoverCard
-            v-if="name === session.project && worktree"
-            placement="bottom-start"
-            label="Worktree"
-          >
-            <span class="session-side__glyph" tabindex="0" role="img" aria-label="Worktree">
-              <IuIcon name="folderTree" :size="14" class="hc__tone--worktree" />
-            </span>
-            <template #card
-              ><WorktreeHoverCard :project="name" :path="worktree.path" :branch="worktree.branch"
-            /></template>
-          </IuHoverCard>
-          <IuIcon v-else name="folder" :size="14" />
-          <IuHoverCard placement="bottom-start" :label="`${name} overview`">
-            <RouterLink class="session-side__link" :to="`/p/${name}`">{{ name }}</RouterLink>
-            <template #card><ProjectHoverCard :name="name" /></template>
-          </IuHoverCard>
-          <span v-if="name !== session.project && extraBranch[name]" class="session-side__mono">{{
-            extraBranch[name]
-          }}</span>
-          <span class="session-side__grow" />
-          <span v-if="folderPath(name)" class="session-side__acts">
-            <IuButton
-              variant="ghost"
-              size="sm"
-              icon-only
-              :aria-label="`Copy path of ${name}`"
-              :title="`Copy path: ${folderPath(name)}`"
-              @click="copy('path', folderPath(name)!)"
-            >
-              <template #icon><IuIcon name="copy" :size="14" /></template>
-            </IuButton>
-            <IuButton
-              v-if="desktop"
-              variant="ghost"
-              size="sm"
-              icon-only
-              :aria-label="`Show ${name} in files`"
-              title="Show in file manager"
-              @click="openIn('files', 'folder', folderPath(name)!)"
-            >
-              <template #icon><IuIcon name="external" :size="14" /></template>
-            </IuButton>
-          </span>
-        </div>
-      </div>
-      <ul v-if="touched.length" class="session-side__list">
-        <li v-for="file in touched" :key="file.path" class="session-side__file">
-          <button
-            type="button"
-            class="session-side__open"
-            :title="file.path"
-            @click="emit('openFile', file.path)"
-          >
-            <IuFilePath class="session-side__path" :path="file.path" :root="session.cwd" />
-          </button>
-          <span class="session-side__count">{{ touchLabel(file.touches[0]) }}</span>
-        </li>
-      </ul>
-      <p v-else class="session-side__none">No files touched yet.</p>
     </details>
   </div>
 </template>
@@ -893,6 +1013,23 @@ function addTag(e: KeyboardEvent) {
   font-size: var(--iu-font-size-13);
   font-weight: var(--iu-font-weight-medium);
   list-style: none;
+}
+.session-side__counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  overflow: visible;
+}
+.session-side__count-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--iu-text);
+}
+.session-side__counts:focus-visible {
+  outline: var(--iu-focus-ring);
+  outline-offset: var(--iu-focus-offset);
+  border-radius: var(--iu-radius-sm);
 }
 .session-side__caret {
   flex: none;
@@ -950,8 +1087,20 @@ details[open] > .session-side__summary .session-side__caret {
   color: var(--iu-text-2);
   font-size: var(--iu-font-size-13);
 }
-.session-side__projects {
+.session-side__overview {
   margin-top: 8px;
+}
+.session-side__peek[tabindex]:focus-visible,
+.session-side__cache:focus-visible {
+  outline: var(--iu-focus-ring);
+  outline-offset: var(--iu-focus-offset);
+  border-radius: var(--iu-radius-sm);
+}
+.session-side__touched {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* Every row is as tall as the 24px icon buttons some carry, so rows with and without actions line up. */
 .session-side__row {
@@ -1220,6 +1369,51 @@ details.session-side__section:not([open]) > :not(summary) {
   align-items: center;
   gap: 6px;
   color: var(--iu-text-muted);
+}
+/* The cache line is one row like the others; a button so the card opens from the keyboard too. */
+.session-side__cache {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--iu-text);
+  cursor: pointer;
+}
+.session-side__cache-val {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.session-side__temp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--iu-font-size-12);
+  color: var(--iu-text-muted);
+}
+.session-side__temp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--iu-text-muted);
+}
+.session-side__temp[data-temp='warm'] {
+  color: var(--iu-text);
+}
+.session-side__temp[data-temp='warm'] .session-side__temp-dot {
+  background: var(--iu-warning);
+}
+.session-side__temp[data-temp='cold'] .session-side__temp-dot {
+  background: var(--iu-info);
+}
+.session-side__cache-name {
+  color: var(--iu-text-muted);
+}
+.session-side__cache:hover .session-side__mono {
+  text-decoration: underline;
+  text-decoration-color: var(--iu-border);
+  text-underline-offset: 3px;
 }
 .session-side__kv dd {
   margin: 0;

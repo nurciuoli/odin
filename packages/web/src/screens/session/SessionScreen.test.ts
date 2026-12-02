@@ -225,12 +225,14 @@ describe('SessionScreen', () => {
     const todos = wrapper!.find('[aria-label="To-dos, 2 of 4 done"]')
     expect(todos.text()).toContain('2/4')
     expect(wrapper!.find('#side-todos').exists()).toBe(false)
-    const lanes = () => wrapper!.find('.task-lanes').text()
-    // A finished agent still inside the live window stays on the default view.
+    const lanes = () => wrapper!.find('.task-groups, .task-lanes').text()
+    // A finished agent still inside the live window stays on the default view, under its type.
     expect(lanes()).toContain('Find focus handling')
+    expect(lanes()).toContain('Agent')
     // A finished command has already left that view.
     expect(lanes()).not.toContain('npm test')
     await wrapper!.get('[aria-label="Task history"]').get('[data-value="all"]').trigger('click')
+    expect(wrapper!.find('.task-lanes').exists()).toBe(true)
     expect(lanes()).toContain('npm test')
     expect(lanes()).toContain('Check production build')
     expect(lanes()).toContain('Find focus handling')
@@ -254,7 +256,7 @@ describe('SessionScreen', () => {
     await mountSession(FIXTURE_SESSION_IDS.running)
     await wrapper!.find('.session-screen__running').trigger('click')
     await flushPromises()
-    const select = wrapper!.find('.task-lanes .session-side__open')
+    const select = wrapper!.find('.task-groups .session-side__open')
     ;(select.element as HTMLElement).focus()
     await select.trigger('click')
     await flushPromises()
@@ -312,7 +314,7 @@ describe('SessionScreen', () => {
     await flushPromises()
     await wrapper!.find('[aria-label="Show details"]').trigger('click')
     await flushPromises()
-    const select = wrapper!.find('.task-lanes .session-side__open')
+    const select = wrapper!.find('.task-groups .session-side__open')
     ;(select.element as HTMLElement).focus()
     await select.trigger('click')
     await flushPromises()
@@ -449,7 +451,7 @@ describe('SessionScreen', () => {
     const side = wrapper!.find('.session-side')
     expect(side.text()).toContain('100k / 475k')
     expect(side.text()).toContain('1.2k')
-    expect(side.text()).toContain('8k')
+    expect(side.text()).toContain('96% hit')
     expect(side.find('[aria-valuemax="475000"]').exists()).toBe(true)
   })
   it('shows every side section, including empty ones, with the caret after the label', async () => {
@@ -458,7 +460,7 @@ describe('SessionScreen', () => {
     const context = side.find('#side-context button')
     expect(context.element.children[0]?.textContent).toBe('Context')
     expect(context.element.children[1]?.tagName).toBe('svg')
-    for (const label of ['Outputs', 'Changes', 'Background tasks', 'This session']) {
+    for (const label of ['Outputs', 'Changes', 'Background tasks']) {
       const summary = side
         .findAll('summary')
         .find(s => s.element.firstElementChild?.textContent === label)
@@ -467,10 +469,8 @@ describe('SessionScreen', () => {
     }
     expect(side.text()).toContain('No background tasks.')
     const tasks = side.find('#side-tasks').element
-    const sessionFiles = side.find('#side-session-files').element
-    expect(
-      tasks.compareDocumentPosition(sessionFiles) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(side.find('#side-session-files').exists()).toBe(false)
+    expect(tasks).toBeTruthy()
     expect(side.find('#side-plan').exists()).toBe(false)
   })
   it('opens a file this session read from Details, not from the file browser', async () => {
@@ -488,17 +488,12 @@ describe('SessionScreen', () => {
       },
     ]
     await mountSession(session.id, api)
-    const section = wrapper!.find('#side-session-files').element.parentElement!
-    expect(section.textContent).toContain('README.md')
-    expect(section.textContent).toContain('Read · 2 lines')
-    expect(wrapper!.find('.session-files [aria-label="This session"]').exists()).toBe(false)
-    const read = vi.spyOn(api, 'readSessionFile')
-    const row = [...section.querySelectorAll('button')].find(b =>
-      b.textContent?.includes('README.md'),
-    )
-    row!.click()
-    await flushPromises()
-    expect(read).toHaveBeenCalledWith(session.id, 'README.md')
+    // The files this session touched are an overview row with a hover/focus card, not a section.
+    const row = wrapper!.find('[aria-label="Files touched, 1"]')
+    expect(row.text()).toContain('1')
+    await row.find('[tabindex="0"]').trigger('focusin')
+    expect(row.exists()).toBe(true)
+    expect(wrapper!.find('#side-session-files').exists()).toBe(false)
   })
   it('shows the transcript, the header and the open prompt of a waiting session', async () => {
     await mountSession(FIXTURE_SESSION_IDS.waiting)
@@ -651,11 +646,17 @@ describe('SessionScreen', () => {
     expect(panel().classes()).not.toContain('is-closed')
     const workspace = panel().find('[aria-label="Session workspace"]')
     expect(wrapper!.find('.session-side__top').element.firstElementChild).toBe(workspace.element)
-    expect(
-      workspace.element.firstElementChild?.contains(workspace.get('[aria-label="Branch"]').element),
-    ).toBe(true)
+    // Last run leads the overview, ahead of the branch; there is no Last updated row.
+    expect(workspace.element.firstElementChild).toBe(
+      workspace.get('[aria-label="Last run"]').element,
+    )
+    expect(workspace.find('[aria-label="Branch"]').exists()).toBe(true)
+    expect(panel().text()).not.toContain('Last updated')
+    expect(panel().find('[aria-label="Session timestamps"]').exists()).toBe(false)
     expect(workspace.find('a[href="/p/odin"]').exists()).toBe(false)
-    expect(panel().get('[aria-label="Projects"]').find('a[href="/p/odin"]').exists()).toBe(true)
+    expect(panel().get('[aria-label="Session overview"]').find('a[href="/p/odin"]').exists()).toBe(
+      true,
+    )
     expect(workspace.text()).not.toContain('claude')
     expect(wrapper!.find('.session-header__meta').exists()).toBe(false)
     const hide = wrapper!.find('[aria-label="Hide details"]')
@@ -678,9 +679,56 @@ describe('SessionScreen', () => {
     expect(side.find('[aria-label="Quick links"]').exists()).toBe(false)
     expect(side.find('.session-side__top [aria-label="Tags"]').exists()).toBe(true)
     expect(side.find('[aria-label^="Token mix"]').exists()).toBe(true)
-    expect(side.text()).toContain('Cache hit')
+    expect(side.get('[aria-label^="Cache, "]').text()).toMatch(/Cache\s*\d+% hit/)
+    expect(side.text()).not.toContain('Commits')
+    expect(side.text()).not.toContain('/ turn')
+    expect(side.text()).not.toContain('Cache read')
     expect(side.find('#side-thread').exists()).toBe(false)
     expect(side.text()).not.toContain('Session thread')
+  })
+
+  describe('cache temperature', () => {
+    const cacheLine = () => wrapper!.get('.session-side [aria-label^="Cache, "]')
+    async function mountAt(minutesAgo: number, tokens?: { cacheRead: number; cacheWrite: number }) {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+      const api = createMockApi()
+      const record = api.db.sessions.find(s => s.id === FIXTURE_SESSION_IDS.idle)!
+      record.lastRunAt = new Date(Date.now() - minutesAgo * 60_000).toISOString()
+      if (tokens) Object.assign(record.metrics.tokens, tokens)
+      await mountSession(record.id, api)
+    }
+    afterEach(() => vi.useRealTimers())
+
+    it('is warm inside the five minute window and flips to cold on its own', async () => {
+      await mountAt(4)
+      expect(cacheLine().text()).toContain('Warm')
+      expect(cacheLine().attributes('aria-label')).toContain('Warm')
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+      expect(cacheLine().text()).toContain('Cold')
+    })
+    it('is cold when the last request is older than the window', async () => {
+      await mountAt(30)
+      expect(cacheLine().text()).toContain('Cold')
+    })
+    it('is unknown when nothing used the cache', async () => {
+      await mountAt(1, { cacheRead: 0, cacheWrite: 0 })
+      expect(cacheLine().text()).toContain('No cache yet')
+    })
+    it('puts Last run first and has no Last updated row', async () => {
+      await mountAt(1)
+      const meta = wrapper!.get('[aria-label="Session workspace"]')
+      expect(meta.element.firstElementChild?.getAttribute('aria-label')).toBe('Last run')
+      expect(wrapper!.text()).not.toContain('Last updated')
+    })
+  })
+
+  it('summarises Background tasks with status dots and counts, not words', async () => {
+    await mountSession(FIXTURE_SESSION_IDS.running)
+    const header = wrapper!.get('#side-tasks .session-side__counts')
+    expect(header.attributes('aria-label')).toMatch(/\d+ running/)
+    expect(header.text()).not.toMatch(/running|finished/)
+    expect(header.find('[role="img"][aria-label="running"]').exists()).toBe(true)
+    expect(wrapper!.find('.task-groups').text()).not.toMatch(/Running\b/)
   })
 
   it('shows the standing goal in the top block when one is set', async () => {

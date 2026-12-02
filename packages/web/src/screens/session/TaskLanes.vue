@@ -3,6 +3,7 @@
 // subagent and command forks onto its own lane and the branch is as long as it has worked (x = time). One status
 // cell per row says the state, what it is doing and for how long. Lines are decoration: the words carry the facts.
 import { computed } from 'vue'
+import { TASK_CATEGORY_LABEL } from './taskCategory'
 import { placeTree, spanLabel, type TreeNode } from './taskTree'
 
 const props = defineProps<{ nodes: TreeNode[]; now: number; hidden?: number; running?: boolean }>()
@@ -23,9 +24,6 @@ const path = (p: (typeof layout.value.placed)[number]) =>
     <li v-if="hidden" class="task-lanes__more">{{ hidden }} earlier not shown</li>
     <li class="task-lanes__row task-lanes__main">
       <span class="task-lanes__name">This session</span>
-      <span class="task-lanes__state">
-        <span class="task-lanes__word">{{ running ? 'Working' : 'Idle' }}</span>
-      </span>
     </li>
     <li
       v-for="p in layout.placed"
@@ -37,13 +35,13 @@ const path = (p: (typeof layout.value.placed)[number]) =>
         type="button"
         class="session-side__open task-lanes__name"
         :style="{ paddingLeft: p.node.depth * 10 + 'px' }"
-        :title="p.node.label"
+        :title="`${TASK_CATEGORY_LABEL[p.node.category]}: ${p.node.detail}`"
         @click="emit('select', p.node.id)"
       >
-        {{ p.node.label }}
+        {{ TASK_CATEGORY_LABEL[p.node.category] }} · {{ p.node.detail }}
       </button>
       <span class="task-lanes__state">
-        <span class="task-lanes__word">{{ p.node.stateLabel }}</span>
+        <span class="task-lanes__sr">{{ p.node.stateLabel }}</span>
         <span v-if="p.node.summary" class="task-lanes__note">{{ p.node.summary }}</span>
         <span class="task-lanes__time">{{ spanLabel(p.node, now) }}</span>
       </span>
@@ -128,13 +126,13 @@ const path = (p: (typeof layout.value.placed)[number]) =>
   white-space: nowrap;
   color: var(--iu-text-muted);
 }
-.task-lanes__word::first-letter {
-  text-transform: uppercase;
-}
-.task-lanes__word {
-  flex: none;
-  min-width: 52px;
-  color: var(--ink);
+.task-lanes__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .task-lanes__note {
   min-width: 0;

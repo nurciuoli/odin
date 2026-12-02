@@ -1,0 +1,3 @@
+- Session details has one overview at the top: Last run first, then the repository, cost, context use and files touched (the separate "This session" and "Last updated" rows are gone).
+- Background tasks are grouped by type (Agent, Shell command, Background job, Notebook, Other) with a short detail per task; the full text and status are in a hover or focus card. Section headers show status dots with counts instead of "running" and "finished" words.
+- The Context section is tidier: cache read, write and hit rate are one "Cache" line with a Warm or Cold indicator (the prompt cache lasts about five minutes after the last request) and a hover or focus card; cost per turn and Commits are removed.
