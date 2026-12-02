@@ -23,7 +23,7 @@ it('shows how many other sessions wait, and answers a tool prompt from the list'
   const chip = wrapper.find('.session-header__waiting')
   expect(chip.text()).toContain('1 waiting')
   expect(chip.attributes('aria-label')).toBe('1 other session needs you. Show them')
-  expect(wrapper.find('[role="status"]').text()).toBe('1 other session needs you')
+  expect(wrapper.find('.sr-only[role="status"]').text()).toBe('1 other session needs you')
 
   await chip.trigger('click')
   await flushPromises()
@@ -56,22 +56,31 @@ it('has no chip on the waiting session itself, and offers Fork to the palette wh
   projects.stop()
 })
 
-it('says the state in a band under the title: word, then what is happening', async () => {
+it('shows the state as a flock beside the title, named for screen readers, with no visible words', async () => {
   const waiting = await mountHeader(FIXTURE_SESSION_IDS.waiting)
   const band = waiting.wrapper.find('.status-band')
   expect(band.attributes('data-state')).toBe('waiting')
-  expect(band.find('.status-word').text()).toMatch(/^Needs you/)
-  expect(band.text()).toContain('Wants to run rm -rf packages/web/dist')
-  expect(band.find('.iu-flock').classes()).toContain('iu-flock--waiting')
+  expect(band.find('.status-word').exists()).toBe(false)
+  expect(band.text()).toBe('')
+  const flock = band.find('.iu-flock')
+  expect(flock.classes()).toContain('iu-flock--waiting')
+  expect(flock.attributes('role')).toBe('status')
+  expect(flock.attributes('aria-label')).toMatch(
+    /^Needs you: .*Wants to run rm -rf packages\/web\/dist/,
+  )
   // the band replaces the chip for live states
   expect(waiting.wrapper.find('.session-header__status').exists()).toBe(false)
 
   const running = await mountHeader(FIXTURE_SESSION_IDS.running)
-  expect(running.wrapper.find('.status-band .status-word').text()).toMatch(/^Running/)
+  expect(running.wrapper.find('.status-band .iu-flock').attributes('aria-label')).toMatch(
+    /^Running: /,
+  )
 
   const failed = await mountHeader(FIXTURE_SESSION_IDS.failed)
   expect(failed.wrapper.find('.status-band').attributes('data-state')).toBe('failed')
-  expect(failed.wrapper.find('.status-band .status-word').text()).toMatch(/^Failed/)
+  expect(failed.wrapper.find('.status-band .iu-flock').attributes('aria-label')).toMatch(
+    /^Failed: /,
+  )
 
   // done and idle keep the quiet chip, no band
   const ended = await mountHeader(FIXTURE_SESSION_IDS.ended)
