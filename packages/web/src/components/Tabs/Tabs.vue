@@ -12,6 +12,8 @@ const props = withDefaults(
   defineProps<{
     tabs: Tab[]
     variant?: 'underline' | 'segmented' | 'vertical'
+    /** `sm`: a 36px bar with 13px labels, the height of a pane's section toolbar (underline variant). */
+    size?: 'md' | 'sm'
     lazy?: boolean
     overflow?: 'menu' | 'wrap'
     /** Minimum height of the tab bar when aligned with a neighbouring pane header. */
@@ -24,7 +26,14 @@ const props = withDefaults(
     /** Prefix of the tab and panel ids. Generated when not given; pass one when `panels` is false. */
     idBase?: string
   }>(),
-  { variant: 'underline', lazy: true, overflow: 'menu', panels: true, idBase: undefined },
+  {
+    variant: 'underline',
+    size: 'md',
+    lazy: true,
+    overflow: 'menu',
+    panels: true,
+    idBase: undefined,
+  },
 )
 
 const active = defineModel<string>({ required: true })
@@ -61,7 +70,7 @@ function select(id: string) {
 <template>
   <div
     class="iu-tabs"
-    :class="`iu-tabs--${variant}`"
+    :class="[`iu-tabs--${variant}`, size === 'sm' && 'iu-tabs--sm']"
     :style="barHeight ? { '--iu-tabs-bar-height': `${barHeight}px` } : undefined"
   >
     <div class="iu-tabs__list" role="tablist" @keydown="onKeydown">
@@ -114,6 +123,17 @@ function select(id: string) {
   border-bottom: 1px solid var(--iu-hairline);
   padding: 0 8px;
   flex-wrap: wrap;
+}
+
+.iu-tabs--sm .iu-tabs__list {
+  min-height: var(--iu-tabs-bar-height, 36px);
+  flex-wrap: nowrap;
+  padding: 0 6px;
+}
+
+.iu-tabs--sm.iu-tabs--underline .iu-tabs__tab {
+  padding: 0 10px;
+  font-size: var(--iu-font-size-13);
 }
 
 .iu-tabs--vertical .iu-tabs__list {

@@ -887,6 +887,7 @@ function addTag(e: KeyboardEvent) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: 24px;
   cursor: pointer;
   color: var(--iu-text);
   font-size: var(--iu-font-size-13);
@@ -921,11 +922,13 @@ details[open] > .session-side__summary .session-side__caret {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--iu-border-strong) transparent;
+  padding: 8px 14px 14px;
 }
 /* Every block is a quiet band: same padding, a hairline between, no boxes. */
 .session-side > * {
-  padding: 10px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--iu-border-quiet);
 }
 .session-side > :first-child {
@@ -938,22 +941,24 @@ details[open] > .session-side__summary .session-side__caret {
 .session-side__top {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 .session-side__meta {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   color: var(--iu-text-2);
   font-size: var(--iu-font-size-13);
 }
 .session-side__projects {
   margin-top: 8px;
 }
+/* Every row is as tall as the 24px icon buttons some carry, so rows with and without actions line up. */
 .session-side__row {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 24px;
   min-width: 0;
 }
 .session-side__row > .iu-icon {
@@ -1087,10 +1092,16 @@ details[open] > .session-side__summary .session-side__caret {
   max-height: 240px;
   overflow: auto;
 }
+/* Block flow, not a flex column with a gap: a closed <details> keeps its hidden content as a flex item, and the gap
+   around it was the stray band under every collapsed section. */
 .session-side__section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: block;
+}
+.session-side__section > * + * {
+  margin-top: 10px;
+}
+details.session-side__section:not([open]) > :not(summary) {
+  display: none;
 }
 .session-side__title {
   display: flex;
@@ -1132,9 +1143,9 @@ details[open] > .session-side__summary .session-side__caret {
   outline-offset: var(--iu-focus-offset);
   border-radius: var(--iu-radius-sm);
 }
+/* the same quiet value as the other sections' summary line */
 .session-side__pct {
-  font-family: var(--iu-font-mono);
-  font-size: var(--iu-font-size-12);
+  font-variant-numeric: tabular-nums;
   color: var(--iu-text-muted);
 }
 .session-side__ctx-meter {
@@ -1338,6 +1349,7 @@ details[open] > .session-side__summary .session-side__caret {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-height: 24px;
 }
 .session-side__tag-input {
   width: 6ch;

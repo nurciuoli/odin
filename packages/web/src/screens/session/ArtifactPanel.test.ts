@@ -122,6 +122,55 @@ describe('ArtifactPanel', () => {
     expect(wrapper!.emitted('close')).toHaveLength(1)
   })
 
+  it('goes full screen from its toggle, keeps the same sandboxed frame, and Esc leaves it with focus on the toggle', async () => {
+    await mountPanel(of(FIXTURE_SESSION_IDS.idle))
+    const frame = wrapper!.find('iframe').element
+    const toggle = wrapper!.get('[aria-label="Full screen"]')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    // nothing moved focus on its own
+    expect(document.activeElement).not.toBe(toggle.element)
+    await toggle.trigger('click')
+    expect(wrapper!.get('aside').classes()).toContain('artifact-panel--full')
+    expect(wrapper!.get('aside').attributes('role')).toBe('dialog')
+    expect(wrapper!.get('aside').attributes('aria-modal')).toBe('true')
+    expect(wrapper!.get('[aria-label="Exit full screen"]').attributes('aria-pressed')).toBe('true')
+    // the frame is the very same element, still sandboxed without same-origin
+    expect(wrapper!.find('iframe').element).toBe(frame)
+    expect(wrapper!.find('iframe').attributes('sandbox')).toBe('allow-scripts allow-forms')
+    expect(Object.keys(wrapper!.find('iframe').attributes()).sort()).toEqual([
+      'class',
+      'sandbox',
+      'src',
+      'title',
+    ])
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(wrapper!.get('aside').classes()).not.toContain('artifact-panel--full')
+    expect(wrapper!.get('aside').attributes('role')).toBeUndefined()
+    expect(document.activeElement).toBe(wrapper!.get('[aria-label="Full screen"]').element)
+    expect(wrapper!.find('iframe').element).toBe(frame)
+  })
+
+  it('exits full screen from the toggle and stops listening for Esc afterwards', async () => {
+    await mountPanel(of(FIXTURE_SESSION_IDS.idle))
+    await wrapper!.get('[aria-label="Full screen"]').trigger('click')
+    await wrapper!.get('[aria-label="Exit full screen"]').trigger('click')
+    await flushPromises()
+    expect(wrapper!.get('aside').classes()).not.toContain('artifact-panel--full')
+    const toggle = wrapper!.get('[aria-label="Full screen"]').element
+    ;(toggle as HTMLElement).blur()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    // Esc outside full screen does not pull focus anywhere
+    expect(document.activeElement).not.toBe(toggle)
+  })
+
+  it('offers no full screen toggle as a drawer', async () => {
+    await mountPanel(of(FIXTURE_SESSION_IDS.idle), { presentation: 'overlay', open: true })
+    expect(wrapper!.find('[aria-label="Full screen"]').exists()).toBe(false)
+  })
+
   it('has no close button inline', async () => {
     await mountPanel(of(FIXTURE_SESSION_IDS.idle))
     expect(wrapper!.find('[aria-label="Close panel"]').exists()).toBe(false)

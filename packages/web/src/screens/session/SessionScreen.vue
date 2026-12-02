@@ -444,9 +444,14 @@ async function closePreview() {
   await nextTick()
   previewToggle.value?.$el.focus()
 }
-function togglePreview() {
-  if (showWorkbench.value) void closePreview()
-  else previewDismissed.value = false
+// One toggle for the whole workspace panel (files, changes, environment and the artifact preview).
+function toggleWorkspace() {
+  if (showWorkbench.value) return void closePreview()
+  previewDismissed.value = false
+  if (!previewAvailable.value) {
+    filesOpen.value = true
+    workbenchTab.value = 'files'
+  }
 }
 watch(narrow, n => {
   if (!n) drawerOpen.value = false
@@ -782,28 +787,30 @@ function onDeleted() {
           @deleted="onDeleted"
         >
           <template #actions>
-            <IuButton size="sm" variant="ghost" :aria-pressed="filesOpen" @click="toggleFiles"
-              >Files</IuButton
-            >
             <IuButton
               v-if="sideThreads.length || asideOpen"
               size="sm"
               variant="ghost"
               :aria-pressed="sideShown"
               :aria-label="`Side threads (${sideThreads.length})`"
+              :title="`Side threads (${sideThreads.length})`"
               @click="openSide"
-              >Side {{ sideThreads.length }}</IuButton
             >
+              <template #icon><IuIcon name="message" :size="14" /></template>
+              {{ sideThreads.length }}
+            </IuButton>
             <IuButton
               ref="previewToggle"
-              v-if="previewAvailable && !showWorkbench"
               size="sm"
               variant="ghost"
-              :aria-pressed="false"
-              aria-label="Show preview"
-              @click="togglePreview"
-              >Show preview</IuButton
+              icon-only
+              :aria-pressed="showWorkbench"
+              aria-label="Workspace"
+              :title="showWorkbench ? 'Hide workspace' : 'Show workspace'"
+              @click="toggleWorkspace"
             >
+              <template #icon><IuIcon name="folderTree" :size="14" /></template>
+            </IuButton>
             <IuButton
               v-if="runningCount && !sideOpen"
               class="session-screen__running"
@@ -817,12 +824,13 @@ function onDeleted() {
             <IuButton
               variant="ghost"
               size="sm"
+              icon-only
               :aria-label="sideOpen ? 'Hide details' : 'Show details'"
               :title="sideOpen ? 'Hide details' : 'Show details'"
               :aria-pressed="sideOpen"
               @click="sideOpen = !sideOpen"
             >
-              Details
+              <template #icon><IuIcon name="panelRight" :size="14" /></template>
             </IuButton>
             <IuButton
               v-if="narrow && artifacts.length"

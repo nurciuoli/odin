@@ -9,11 +9,16 @@ export interface SegmentedOption {
   disabled?: boolean
 }
 
-const props = defineProps<{
-  options: SegmentedOption[]
-  /** Names the group for assistive tech ("Range"). */
-  label: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    options: SegmentedOption[]
+    /** Names the group for assistive tech ("Range"). */
+    label: string
+    /** `sm`: a compact control that sits inside a 36px toolbar. */
+    size?: 'md' | 'sm'
+  }>(),
+  { size: 'md' },
+)
 
 const model = defineModel<string>({ required: true })
 const buttons = ref<HTMLButtonElement[]>([])
@@ -44,7 +49,13 @@ function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="iu-segmented" role="radiogroup" :aria-label="label" @keydown="onKeydown">
+  <div
+    class="iu-segmented"
+    :class="{ 'iu-segmented--sm': size === 'sm' }"
+    role="radiogroup"
+    :aria-label="label"
+    @keydown="onKeydown"
+  >
     <button
       v-for="o in options"
       :key="o.value"
@@ -83,6 +94,15 @@ function onKeydown(e: KeyboardEvent) {
   color: var(--iu-text-muted);
   white-space: nowrap;
   cursor: pointer;
+}
+.iu-segmented--sm {
+  padding: 1px;
+  border-radius: var(--iu-radius-md);
+}
+.iu-segmented--sm .iu-segmented__option {
+  padding: 3px 10px;
+  border-radius: var(--iu-radius-sm);
+  font-size: var(--iu-font-size-12);
 }
 .iu-segmented__option:hover:not(:disabled) {
   color: var(--iu-text);

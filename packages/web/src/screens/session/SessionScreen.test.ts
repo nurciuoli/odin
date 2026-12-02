@@ -165,14 +165,44 @@ describe('SessionScreen', () => {
     await flushPromises()
     expect(wrapper!.find('.session-workbench__drag-shield').exists()).toBe(false)
 
-    const close = wrapper!.find('[aria-label="Hide preview"]')
+    const close = wrapper!.find('[aria-label="Hide workspace"]')
     await close.trigger('click')
     await flushPromises()
-    expect(wrapper!.find('[aria-label="Show preview"]').exists()).toBe(true)
+    expect(wrapper!.get('[aria-label="Workspace"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper!.get('[aria-label="Workspace"]').attributes('title')).toBe('Show workspace')
     expect(wrapper!.find('iframe').element).toBe(frame)
-    await wrapper!.find('[aria-label="Show preview"]').trigger('click')
+    await wrapper!.get('[aria-label="Workspace"]').trigger('click')
     await flushPromises()
     expect(wrapper!.find('iframe').element).toBe(frame)
+  })
+
+  it('folds the files section away under an artifact, remembers it, and a tab opens it again', async () => {
+    await mountSession(FIXTURE_SESSION_IDS.idle)
+    const fold = () => wrapper!.get('[aria-controls="session-workbench-files-body"]')
+    expect(fold().attributes('aria-expanded')).toBe('true')
+    expect(fold().attributes('aria-label')).toBe('Collapse files panel')
+    await fold().trigger('click')
+    expect(fold().attributes('aria-expanded')).toBe('false')
+    expect(fold().attributes('aria-label')).toBe('Expand files panel')
+    expect(wrapper!.get('#session-workbench-files-body').isVisible()).toBe(false)
+    expect(window.localStorage.getItem('odin.session.filesFolded')).toBe('yes')
+    // the preview is still there
+    expect(wrapper!.find('iframe').exists()).toBe(true)
+    await wrapper!
+      .findAll('[role="tab"]')
+      .find(t => t.text() === 'Changes')!
+      .trigger('click')
+    await flushPromises()
+    expect(window.localStorage.getItem('odin.session.filesFolded')).toBe('no')
+    expect(wrapper!.get('#session-workbench-files-body').isVisible()).toBe(true)
+  })
+
+  it('starts folded when that was the last choice', async () => {
+    window.localStorage.setItem('odin.session.filesFolded', 'yes')
+    await mountSession(FIXTURE_SESSION_IDS.idle)
+    expect(
+      wrapper!.get('[aria-controls="session-workbench-files-body"]').attributes('aria-expanded'),
+    ).toBe('false')
   })
 
   it('keeps background work out of the composer and in the details panel', async () => {
@@ -263,7 +293,7 @@ describe('SessionScreen', () => {
     await mountSession(id, api)
     const frame = wrapper!.find('iframe').element
     await textarea().setValue('Parent draft')
-    await button('Files')!.trigger('click')
+    await wrapper!.get('[aria-label="Workspace"]').trigger('click')
     await flushPromises()
     await vi.waitFor(() =>
       expect(

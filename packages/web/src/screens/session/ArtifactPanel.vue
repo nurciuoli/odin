@@ -1,11 +1,22 @@
 <script setup lang="ts">
 // The session's artifact column: a header with the artifact's title (or one tab per artifact when there are
-// several) and a gear for the version picker and the width, over the sandboxed frame filling the rest.
+// several), the version, a full-screen toggle and a gear for the version picker and the width, over the sandboxed frame
+// filling the rest. Full screen lays the same panel over the window (the frame is never moved or reloaded); Esc or
+// the toggle leaves it and puts focus back on the toggle.
 //
 // It opens on the newest artifact. A new artifact arriving selects its tab, without moving focus. Tabs that have been
 // shown stay mounted (hidden), so a half-filled form survives a look at another tab. On a narrow window the column is
 // an overlay drawer: the screen owns `open` and puts focus back on the opener when it closes.
-import { computed, nextTick, reactive, ref, useId, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import type { Artifact, Session } from '@odin/shared/api'
 import { useApi } from '@/api'
 import { IuButton } from '@/components/Button'
@@ -215,8 +226,70 @@ watch(
   { immediate: true },
 )
 
-// ── drawer ──────────────────────────────────────────────────────────────────
+// ── full screen ─────────────────────────────────────────────────────────────
 const panel = useTemplateRef<{ focus: () => void }>('panel')
+const fullscreen = ref(false)
+const viewportWidth = ref(typeof window === 'undefined' ? 1280 : window.innerWidth)
+const panelWidth = computed(() => (fullscreen.value ? viewportWidth.value - 24 : width.value))
+const fullToggle = useTemplateRef<{ $el: HTMLElement }>('fullToggle')
+const asideEl = computed(() => (panel.value as { $el?: HTMLElement } | null)?.$el ?? null)
+function onResize() {
+  viewportWidth.value = window.innerWidth
+}
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])'
+function onWindowKey(e: KeyboardEvent) {
+  if (!fullscreen.value) return
+  if (e.key === 'Escape' && !e.defaultPrevented) {
+    e.preventDefault()
+    setFullscreen(false)
+    return
+  }
+  // the layer is modal: Tab stays inside it
+  const root = asideEl.value
+  if (e.key !== 'Tab' || !root) return
+  const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    el => el.getClientRects().length > 0,
+  )
+  const first = items[0]
+  const last = items[items.length - 1]
+  if (!first || !last) return
+  const active = document.activeElement
+  if (!root.contains(active)) {
+    e.preventDefault()
+    first.focus()
+  } else if (e.shiftKey && active === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+/** Only the user's own action calls this; it never runs on its own. */
+async function setFullscreen(on: boolean) {
+  if (on === fullscreen.value) return
+  fullscreen.value = on
+  if (on) {
+    viewportWidth.value = window.innerWidth
+    window.addEventListener('resize', onResize)
+    window.addEventListener('keydown', onWindowKey)
+  } else {
+    window.removeEventListener('resize', onResize)
+    window.removeEventListener('keydown', onWindowKey)
+    await nextTick()
+    fullToggle.value?.$el.focus()
+  }
+}
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  window.removeEventListener('keydown', onWindowKey)
+})
+watch(overlay, o => {
+  if (o) void setFullscreen(false)
+})
+
+// ── drawer ──────────────────────────────────────────────────────────────────
 /** Called by the screen after the user opened the drawer. */
 async function focus() {
   await nextTick()
@@ -230,12 +303,15 @@ defineExpose({ show, focus })
   <IuSidePanel
     ref="panel"
     class="artifact-panel"
-    variant="column"
+    :class="{ 'artifact-panel--full': fullscreen }"
+    :variant="overlay ? 'column' : 'compact'"
+    flush
     :presentation="presentation"
-    :width="width"
+    :width="panelWidth"
     :open="!overlay || open"
     :closable="overlay"
     aria-label="Artifacts"
+    v-bind="fullscreen ? { role: 'dialog', 'aria-modal': 'true' } : {}"
     @update:open="open = $event"
     @close="emit('close')"
   >
@@ -255,9 +331,24 @@ defineExpose({ show, focus })
     </template>
 
     <template #actions>
-      <span class="artifact-panel__version" aria-live="polite"
+      <span class="artifact-panel__version" title="Version" aria-live="polite"
         >v{{ shown }}<template v-if="numbers.length > 1"> of {{ latest }}</template></span
       >
+      <IuButton
+        v-if="!overlay"
+        ref="fullToggle"
+        variant="ghost"
+        size="sm"
+        icon-only
+        :aria-pressed="fullscreen"
+        :aria-label="fullscreen ? 'Exit full screen' : 'Full screen'"
+        :title="fullscreen ? 'Exit full screen (Esc)' : 'Full screen'"
+        @click="setFullscreen(!fullscreen)"
+      >
+        <template #icon
+          ><IuIcon :name="fullscreen ? 'minimize' : 'maximize'" :size="14"
+        /></template>
+      </IuButton>
       <IuMenu :items="menuItems" @select="onMenu">
         <template #trigger="{ toggle, open: menuOpen }">
           <IuButton
@@ -265,11 +356,12 @@ defineExpose({ show, focus })
             size="sm"
             icon-only
             aria-label="Artifact settings"
+            title="Artifact settings"
             aria-haspopup="menu"
             :aria-expanded="menuOpen"
             @click="toggle"
           >
-            <template #icon><IuIcon name="gear" :size="16" /></template>
+            <template #icon><IuIcon name="gear" :size="14" /></template>
           </IuButton>
         </template>
       </IuMenu>
@@ -316,6 +408,20 @@ defineExpose({ show, focus })
   font-size: var(--iu-font-size-12);
   color: var(--iu-text-muted);
   white-space: nowrap;
+}
+/* Full screen: the same panel, laid over the window with a scrim made of its own shadow. */
+.artifact-panel.artifact-panel--full {
+  position: fixed;
+  inset: 12px;
+  z-index: 80;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--iu-border);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--iu-well) 70%, transparent);
+}
+/* Stay under the desktop window buttons so the window itself can still close. */
+html.is-desktop-shell .artifact-panel.artifact-panel--full {
+  top: calc(env(titlebar-area-height, 48px) + 8px);
 }
 .artifact-panel__view {
   flex: 1;
