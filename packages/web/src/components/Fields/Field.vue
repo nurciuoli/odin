@@ -124,6 +124,9 @@ const describedBy = computed(() => (props.error || props.hint ? `${id}-msg` : un
   border: none;
   background: transparent;
   outline: none;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--iu-border-strong) transparent;
   color: var(--iu-text);
   font: inherit;
   font-family: var(--iu-font-sans);
