@@ -3,6 +3,7 @@
 import type { TaskActivity } from '@odin/shared/harness'
 import { taskKey } from '@odin/shared/harness'
 import { activityLabel, taskStateLabel } from './activity'
+import { taskCategory, taskDetail, type TaskCategory } from './taskCategory'
 
 export type TreeState = 'running' | 'done' | 'failed' | 'stopped' | 'unknown'
 
@@ -10,6 +11,10 @@ export interface TreeNode {
   id: string
   label: string
   kind: 'agent' | 'command'
+  /** The friendly type: shell command, agent, background job, notebook or other. */
+  category: TaskCategory
+  /** The task's own text, without a leading "Running "; the full text for the hover card. */
+  detail: string
   state: TreeState
   stateLabel: string
   /** epoch ms */
@@ -57,6 +62,8 @@ export function buildTaskTree(tasks: TaskActivity[], now: number): TreeNode[] {
       id: taskKey(t),
       label: activityLabel(t),
       kind: t.kind,
+      category: taskCategory(t),
+      detail: taskDetail(t.label),
       state: STATE[t.state],
       stateLabel: taskStateLabel(t),
       start: starts[i],

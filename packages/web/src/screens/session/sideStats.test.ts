@@ -1,7 +1,45 @@
 import { describe, expect, it } from 'vitest'
-import { activeShare, cacheHitRate, changeSplit, duration, fmt, money, tokenMix } from './sideStats'
+import {
+  CACHE_TTL_EXTENDED_MS,
+  activeShare,
+  cacheHitRate,
+  cacheState,
+  changeSplit,
+  duration,
+  fmt,
+  money,
+  spanText,
+  tokenMix,
+} from './sideStats'
 
 const t = { input: 200, output: 33_100, cacheRead: 7_800_000, cacheWrite: 93_000 }
+
+describe('cacheState', () => {
+  const at = '2026-01-01T00:00:00.000Z'
+  const base = Date.parse(at)
+  it('is warm inside the TTL with time left', () => {
+    expect(cacheState(at, base + 2 * 60_000, t)).toEqual({
+      state: 'warm',
+      sinceMs: 120_000,
+      leftMs: 180_000,
+    })
+  })
+  it('is cold past the TTL, and warm longer with the extended TTL', () => {
+    expect(cacheState(at, base + 6 * 60_000, t).state).toBe('cold')
+    expect(cacheState(at, base + 6 * 60_000, t, CACHE_TTL_EXTENDED_MS).state).toBe('warm')
+  })
+  it('is unknown without cache tokens or a time', () => {
+    expect(cacheState(at, base, { ...t, cacheRead: 0, cacheWrite: 0 }).state).toBe('unknown')
+    expect(cacheState(null, base, t).state).toBe('unknown')
+  })
+  it('words a span', () => {
+    expect([spanText(45_000), spanText(190_000), spanText(3_900_000)]).toEqual([
+      '45s',
+      '3m 10s',
+      '1h 5m',
+    ])
+  })
+})
 
 describe('sideStats', () => {
   it('formats numbers, durations and money', () => {
