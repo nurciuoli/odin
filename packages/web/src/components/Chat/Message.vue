@@ -29,6 +29,7 @@ const props = withDefaults(
     regenerate?: boolean
     /** subagents out while this turn is working: dots that peel off the working flock */
     agents?: number
+    openFileLink?: (href: string) => void
   }>(),
   {
     showHeader: true,
@@ -160,6 +161,7 @@ async function onCopy() {
           :streaming="streaming && i === lastIndex"
           :mentions="mentions"
           :self="self"
+          :open-file-link="openFileLink"
         />
         <IuThinking
           v-else-if="part.type === 'thinking'"

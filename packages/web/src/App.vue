@@ -12,6 +12,7 @@ import AppSidebar from '@/app/AppSidebar.vue'
 import QuickLaunch from '@/app/QuickLaunch.vue'
 import ShortcutsHelp from '@/app/ShortcutsHelp.vue'
 import { useAppShortcuts } from '@/app/appShortcuts'
+import { writeClipboard } from '@/composables/useCopy'
 import { createProjectsStore, PROJECTS_KEY } from '@/app/projects'
 import { createSessionsStore, SESSIONS_KEY, titleFor } from '@/app/sessions'
 
@@ -55,13 +56,33 @@ function launchWith(opts?: { harness?: string }) {
   quickLaunchOpen.value = true
 }
 
+function copySelection(event: PointerEvent | KeyboardEvent) {
+  if (event instanceof KeyboardEvent) {
+    const extendsSelection = event.shiftKey && /^(Arrow|Home$|End$|Page)/.test(event.key)
+    const selectsAll = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a'
+    if (!extendsSelection && !selectsAll) return
+  } else if (event.button !== 0 || !event.isPrimary) {
+    return
+  }
+  const editable = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+  if (event.target instanceof Element && event.target.closest(`${editable}, button`)) return
+  const selection = window.getSelection()
+  if (!selection || selection.isCollapsed) return
+  const text = selection.toString()
+  if (text) void writeClipboard(text)
+}
+
 onMounted(() => {
   store.start()
   sessions.start()
+  document.addEventListener('pointerup', copySelection)
+  document.addEventListener('keyup', copySelection)
 })
 onBeforeUnmount(() => {
   store.stop()
   sessions.stop()
+  document.removeEventListener('pointerup', copySelection)
+  document.removeEventListener('keyup', copySelection)
 })
 </script>
 

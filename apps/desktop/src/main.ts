@@ -3,6 +3,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   globalShortcut,
   ipcMain,
@@ -176,18 +177,24 @@ function createWindow(): BrowserWindow {
       void shell.openPath(log.file);
     } else if (!isCoreUrl(url, coreOrigin) && !url.startsWith("data:text/html")) {
       e.preventDefault();
-      if (isExternalOpenable(url)) void shell.openExternal(url);
+      openExternal(url);
     }
   };
   w.webContents.on("will-navigate", guard);
   w.webContents.on("will-redirect", guard);
   w.webContents.setWindowOpenHandler(({ url }) => {
-    if (isExternalOpenable(url)) void shell.openExternal(url);
+    openExternal(url);
     return { action: "deny" };
   });
   w.webContents.on("will-attach-webview", (e) => e.preventDefault());
   if (hidesMenuBar(process.platform)) bindShellShortcuts(w);
   return w;
+}
+
+function openExternal(url: string) {
+  if (isExternalOpenable(url)) {
+    void shell.openExternal(url).catch(() => log.line("could not open external link"));
+  }
 }
 
 function loadApp() {
@@ -433,6 +440,10 @@ function registerIpc() {
       throw err;
     }),
   );
+  handle("desktop:writeClipboard", (text) => {
+    if (typeof text !== "string") throw new Error("clipboard text is required");
+    clipboard.writeText(text);
+  });
   handle("desktop:getLoginItem", () => app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin);
   handle("desktop:setLoginItem", (on) => {
     // Only the installed (stable) app starts at login; from source it would register electron.exe.

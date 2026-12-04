@@ -15,6 +15,7 @@ const props = withDefaults(
     mentions?: string[]
     /** the current user's name: its mentions get the stronger "you" tint */
     self?: string
+    openFileLink?: (href: string) => void
   }>(),
   {
     streaming: false,
@@ -61,13 +62,27 @@ function inlines(nodes: Inline[]): VNodeChild[] {
         )
       }
       case 'link': {
-        const external = /^https?:/i.test(n.href)
+        const external = /^(https?:|mailto:)/i.test(n.href)
+        const fragment = n.href.startsWith('#')
+        if (!external && !fragment && props.openFileLink) {
+          return h(
+            'button',
+            {
+              type: 'button',
+              class: 'iu-md__link iu-md__file-link',
+              title: n.href,
+              onClick: () => props.openFileLink?.(n.href),
+            },
+            inlines(n.children),
+          )
+        }
+        if (!external && !fragment && !n.href.startsWith('/')) return inlines(n.children)
         return h(
           'a',
           {
             class: 'iu-md__link',
             href: n.href,
-            ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+            ...(/^https?:/i.test(n.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
           },
           inlines(n.children),
         )
@@ -100,6 +115,46 @@ function renderBlock(b: Block, tail: boolean): VNodeChild[] {
           language: b.lang || undefined,
           maxHeight: props.codeMaxHeight,
         }),
+        ...(tail ? [caret()] : []),
+      ]
+    case 'table':
+      return [
+        h('div', { class: 'iu-md__table-scroll' }, [
+          h('table', { class: 'iu-md__table' }, [
+            h('thead', [
+              h(
+                'tr',
+                b.header.map((cell, col) =>
+                  h(
+                    'th',
+                    {
+                      scope: 'col',
+                      style: { textAlign: b.align[col] },
+                    },
+                    inlines(cell),
+                  ),
+                ),
+              ),
+            ]),
+            h(
+              'tbody',
+              b.rows.map(row =>
+                h(
+                  'tr',
+                  row.map((cell, col) =>
+                    h(
+                      'td',
+                      {
+                        style: { textAlign: b.align[col] },
+                      },
+                      inlines(cell),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ]),
         ...(tail ? [caret()] : []),
       ]
     case 'rule':
@@ -238,6 +293,48 @@ function Body() {
 
 .iu-md__link:hover {
   text-decoration-color: var(--iu-accent);
+}
+
+.iu-md__file-link {
+  display: inline;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  overflow-wrap: inherit;
+  cursor: pointer;
+}
+
+.iu-md__table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--iu-hairline);
+  border-radius: var(--iu-radius-md);
+}
+
+.iu-md__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.iu-md__table :is(th, td) {
+  padding: 0.45em 0.75em;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+
+.iu-md__table th {
+  background: var(--iu-well-header);
+  font-weight: var(--iu-font-weight-semibold);
+}
+
+.iu-md__table td {
+  border-top: 1px solid var(--iu-hairline);
+}
+
+.iu-md__table tbody tr:nth-child(even) {
+  background: var(--iu-well);
 }
 
 .iu-md__link:focus-visible {

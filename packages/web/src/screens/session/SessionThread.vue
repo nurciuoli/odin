@@ -4,7 +4,7 @@
 // artifact keeps a card under its line (the artifact itself shows in the artifact column; the card selects it there).
 // New content never takes focus; the list follows the bottom only while the reader is already there (IuMessageList).
 // A step that worked on a workspace file or a notebook cell offers to open it in the Files tab (fileActivity.ts).
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import type { Checkpoint } from '@odin/shared/api'
 import type { TranscriptEntry } from '@odin/shared/harness'
 import { taskKey } from '@odin/shared/harness'
@@ -37,6 +37,7 @@ import { useElapsed } from './useElapsed'
 import { transcriptAttachment } from './attachments'
 import { useIsMock } from '@/api'
 import { entryCell, entryFile, type CellRef } from './fileActivity'
+import { OPEN_FILE_LINK } from './workbench'
 import { checkpointSummary } from './useCheckpoints'
 
 const props = withDefaults(
@@ -112,6 +113,9 @@ const emit = defineEmits<{
   /** The reader chose Rewind on a user message's checkpoint. */
   rewind: [checkpoint: Checkpoint]
 }>()
+
+const openFileLink = inject(OPEN_FILE_LINK, null)
+const openLink = openFileLink ? (href: string) => openFileLink(href, props.root) : undefined
 
 // A step's file or notebook cell, when it has one: read from its transcript entry, else from the call's view.
 const toolEntries = computed(() => {
@@ -328,6 +332,7 @@ const WORKING = computed<ChatMessage>(() => ({
         :show-header="row.kind !== 'system' && row.head"
         :actions="row.kind === 'assistant' || row.kind === 'user'"
         :regenerate="false"
+        :open-file-link="openLink"
       >
         <template v-if="checkpointOf(row)" #actions>
           <IuButton

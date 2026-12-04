@@ -49,6 +49,25 @@ export function workspacePath(path: string, root?: string | null): string | null
   return rel
 }
 
+/** Convert a Markdown destination to a path for the session file API. */
+export function workspaceLinkPath(href: string, root: string): string | null {
+  try {
+    let path = href.split('#')[0]
+    if (/^file:/i.test(path)) {
+      const url = new URL(path)
+      path = url.hostname ? `//${url.hostname}${url.pathname}` : url.pathname
+    }
+    path = decodeURIComponent(path).replace(/:\d+(?::\d+)?$/, '')
+    // Windows file URLs and agent links can include a slash before the drive letter.
+    path = path.replace(/^\/(?=[a-z]:[\\/])/i, '')
+    // eslint-disable-next-line no-control-regex
+    if (/[\u0000-\u001f\u007f]/.test(path)) return null
+    return workspacePath(path, root)
+  } catch {
+    return null
+  }
+}
+
 /** The workspace file a tool entry works on (Read, Edit, MultiEdit, Write, NotebookEdit), else null. */
 export function entryFile(entry: TranscriptEntry, root?: string | null): string | null {
   if (entry.kind !== 'tool') return null

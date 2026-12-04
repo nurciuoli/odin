@@ -1,7 +1,25 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { TranscriptEntry } from '@odin/shared/harness'
-import { cellSteps, entryCell, entryFile, touchedFiles, workspacePath } from './fileActivity'
+import {
+  cellSteps,
+  entryCell,
+  entryFile,
+  touchedFiles,
+  workspaceLinkPath,
+  workspacePath,
+} from './fileActivity'
+
+it('resolves Windows and POSIX file links within the session workspace', () => {
+  expect(workspaceLinkPath('file:///c:/Repo/docs/My%20File.md#L3', 'C:\\repo')).toBe(
+    'docs/My File.md',
+  )
+  expect(workspaceLinkPath('/C:/repo/src/index.ts:12:4', 'c:\\repo')).toBe('src/index.ts')
+  expect(workspaceLinkPath('./Makefile', '/work/repo')).toBe('Makefile')
+  expect(workspaceLinkPath('/work/repo/docs/a.md:12', '/work/repo')).toBe('docs/a.md')
+  expect(workspaceLinkPath('file:///work/elsewhere/a.md', '/work/repo')).toBeNull()
+  expect(workspaceLinkPath('%2e%2e/outside.txt', '/work/repo')).toBeNull()
+})
 
 const tool = (
   id: string,
