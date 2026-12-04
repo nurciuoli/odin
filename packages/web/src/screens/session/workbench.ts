@@ -2,12 +2,16 @@
 // plan), the files it changed with rough line counts, and which tab to open on.
 import type { SessionDetail } from '@odin/shared/api'
 import type { TranscriptEntry } from '@odin/shared/harness'
+import type { InjectionKey } from 'vue'
 import { filesChanged, type ChangedFile } from './sessionView'
 
 export type WorkbenchTab = 'plan' | 'changes' | 'artifacts' | 'files'
 
 /** What the session screen's preview pane shows: files, artifacts, an agent's activity, or side threads. */
 export type PreviewView = 'files' | 'artifacts' | 'activity' | 'side'
+
+export const OPEN_FILE_LINK: InjectionKey<(href: string, cwd?: string | null) => void> =
+  Symbol('open session file link')
 
 export interface FileChange extends ChangedFile {
   /** Lines written and replaced, estimated from the edit inputs (an Edit's new/old strings, a Write's content). */

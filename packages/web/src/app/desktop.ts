@@ -20,6 +20,7 @@ export interface OdinDesktop {
   platform: string
   /** The shell restricts this to registered projects and Odin worktrees; a refusal rejects. */
   openPath?(path: string, target: OpenTarget): Promise<void> | void
+  writeClipboard?(text: string): Promise<void>
   /** Start at login (shell-local, off by default; starts hidden in the tray). */
   getLoginItem?(): Promise<boolean>
   setLoginItem?(on: boolean): Promise<void>

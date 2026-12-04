@@ -1,0 +1,3 @@
+- File links in session replies open in the workspace preview. Missing files show an error in the panel.
+- Snippet copy buttons use the system clipboard in Odin Desktop. Selecting displayed text also copies it automatically.
+- Markdown tables in chat display with aligned columns, distinct headers, and horizontal scrolling for wide tables.

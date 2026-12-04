@@ -13,6 +13,7 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  provide,
   ref,
   toRef,
   useTemplateRef,
@@ -64,11 +65,11 @@ import SessionTimelineRail from './SessionTimelineRail.vue'
 import { buildTimeline, currentStep } from './timeline'
 import RewindPrompt from './RewindPrompt.vue'
 import { useCheckpoints } from './useCheckpoints'
-import type { CellRef } from './fileActivity'
+import { workspaceLinkPath, type CellRef } from './fileActivity'
 import SessionWorkbench from './SessionWorkbench.vue'
 import SideThreadPane from './SideThreadPane.vue'
 import { useSideThreads } from './SideThreads'
-import type { PreviewView } from './workbench'
+import { OPEN_FILE_LINK, type PreviewView } from './workbench'
 import { buildRows, contextWindow } from './sessionView'
 
 import { useMediaQuery } from './useMediaQuery'
@@ -351,6 +352,25 @@ function openFile(path: string) {
   workbench.value?.openFile(path)
   if (!detailsFits.value) setSide(false)
 }
+
+provide(OPEN_FILE_LINK, (href, cwd) => {
+  const root = session.value?.cwd
+  if (!root) return
+  const path = workspaceLinkPath(href, cwd ?? root)
+  if (path && (!cwd || cwd === root)) {
+    openFile(path)
+  } else if (
+    href.startsWith('/') &&
+    router.resolve(href).matched.some(r => r.name !== 'not-found')
+  ) {
+    void router.push(href)
+  } else {
+    toast({
+      title: 'File is outside the session workspace or the link is invalid',
+      intent: 'warning',
+    })
+  }
+})
 function openCell(cell: CellRef) {
   previewDismissed.value = false
   filesOpen.value = true

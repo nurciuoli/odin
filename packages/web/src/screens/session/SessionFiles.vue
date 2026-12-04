@@ -181,7 +181,7 @@ async function openText(path: string) {
     }
     docs.value = openDoc(docs.value, target, request === openRequest)
   } catch (e) {
-    error.value = message(e)
+    if (request === openRequest) error.value = message(e)
   }
 }
 /** Open the notebook at `path`; `create` writes an empty one first. The file is shown read-only until its kernel is. */

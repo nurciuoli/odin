@@ -35,6 +35,7 @@ export type Block =
   | { kind: 'paragraph'; children: Inline[] }
   | { kind: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { kind: 'code'; lang: string; value: string }
+  | { kind: 'table'; header: Inline[][]; align: TableAlignment[]; rows: Inline[][][] }
   | ListBlock
   | { kind: 'quote'; blocks: Block[] }
   | { kind: 'rule' }
@@ -46,6 +47,7 @@ const RULE = /^ {0,3}([-*])(?: *\1){2,} *$/
 const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/
 const QUOTE = /^ {0,3}>/
 const ITEM = /^( *)([-*+]|\d{1,9}[.)])(?:[ \t]+(.*))?$/
+type TableAlignment = 'left' | 'center' | 'right' | undefined
 
 const WS = /\s/
 const PUNCT = /[\p{P}\p{S}]/u
@@ -92,6 +94,31 @@ function interrupts(line: string): boolean {
   return (
     !!fenceOf(line) || RULE.test(line) || HEADING.test(line) || QUOTE.test(line) || ITEM.test(line)
   )
+}
+
+function tableCells(line: string): string[] {
+  const cells = ['']
+  for (const [part] of line.trim().matchAll(/\\.|\||[^\\|]+|\\/g)) {
+    if (part === '|') cells.push('')
+    else cells[cells.length - 1] += part === '\\|' ? '|' : part
+  }
+  if (cells.length === 1) return cells.map(cell => cell.trim())
+  if (cells[0] === '') cells.shift()
+  if (cells[cells.length - 1] === '') cells.pop()
+  return cells.map(cell => cell.trim())
+}
+
+function tableHeader(line: string, separator: string) {
+  if (!line.includes('|') || !/^[\s|:-]+$/.test(separator)) return null
+  const header = tableCells(line)
+  const markers = tableCells(separator)
+  if (!header.length || header.length !== markers.length || !markers.every(m => /^:?-+:?$/.test(m)))
+    return null
+  const align = markers.map((marker): TableAlignment => {
+    if (marker.endsWith(':')) return marker.startsWith(':') ? 'center' : 'right'
+    return marker.startsWith(':') ? 'left' : undefined
+  })
+  return { header, align }
 }
 
 // `atEnd` means this run of lines reaches the end of the source. Only then can
@@ -158,6 +185,24 @@ function parseBlocks(lines: string[], depth: number, atEnd: boolean, ctx: Ctx): 
       const { block, next } = parseList(lines, i, tailAt, ctx)
       out.push(block)
       i = next
+      continue
+    }
+
+    const table = tableHeader(line, lines[i + 1] ?? '')
+    if (table) {
+      let j = i + 2
+      const rows: Inline[][][] = []
+      while (j < lines.length && lines[j].includes('|') && !interrupts(lines[j])) {
+        const cells = tableCells(lines[j++])
+        rows.push(table.header.map((_, col) => parseInline(cells[col] ?? '', tailAt(j), ctx)))
+      }
+      out.push({
+        kind: 'table',
+        header: table.header.map(cell => parseInline(cell, false, ctx)),
+        align: table.align,
+        rows,
+      })
+      i = j
       continue
     }
 
@@ -323,13 +368,18 @@ function closingParen(s: string, from: number): number {
 }
 
 function safeHref(raw: string): string | null {
-  const url = raw.split(/\s+/)[0] ?? ''
+  const target = /^(?:<([^<>]+)>|(.+?))(?:\s+["'][^\n]*["'])?$/.exec(raw)
+  const url = target?.[1] ?? target?.[2] ?? ''
   // control characters are how scheme filters get bypassed ("java\tscript:") — reject outright
   // eslint-disable-next-line no-control-regex
   if (!url || /[\u0000-\u001f\u007f]/.test(url)) return null
-  if (/^(https?:|mailto:)/i.test(url)) return url
+  if (/^(https?:|mailto:)/i.test(url) && !/\s/.test(url)) return url
   if (url.startsWith('#')) return url
   if (url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\')) return url
+  if (/^[\\/]{2}/.test(url) && !url.startsWith('\\\\')) return null
+  if (/^(?:file:\/|[a-z]:[\\/]|\\\\|\.{1,2}[\\/])/i.test(url)) return url
+  const path = url.replace(/:\d+(?::\d+)?(?=#|$)/, '')
+  if (path && !path.startsWith('?') && !path.includes(':')) return url
   return null
 }
 

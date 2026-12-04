@@ -416,6 +416,31 @@ describe('SessionScreen', () => {
     expect(wrapper!.find('.session-workbench').isVisible()).toBe(true)
     expect(wrapper!.find('.session-workbench__topbar [role="tablist"]').exists()).toBe(false)
   })
+  it('opens transcript file links in the workspace and keeps missing files in the session', async () => {
+    const id = FIXTURE_SESSION_IDS.waiting
+    const { api, router } = await mountSession(id)
+    const record = api.db.sessions.find(s => s.id === id)!
+    const read = vi.spyOn(api, 'readSessionFile')
+    api.harnessEvent(id, {
+      type: 'entry',
+      entry: {
+        kind: 'assistant',
+        id: 'file-links',
+        at: null,
+        model: null,
+        parentToolUseId: null,
+        text: `[Read me](${record.cwd}/README.md#L2) and [Missing](./missing.md)`,
+      },
+    })
+    await flushPromises()
+    await button('Read me')!.trigger('click')
+    await vi.waitFor(() => expect(read).toHaveBeenCalledWith(id, 'README.md'))
+    expect(wrapper!.find('.session-workbench').isVisible()).toBe(true)
+
+    await button('Missing')!.trigger('click')
+    await vi.waitFor(() => expect(wrapper!.find('.session-files__error').exists()).toBe(true))
+    expect(router.currentRoute.value.path).toBe(`/s/${id}`)
+  })
   it('shows tool paths relative to the session working directory', async () => {
     const { api } = await mountSession(FIXTURE_SESSION_IDS.idle)
     const session = api.db.sessions.find(s => s.id === FIXTURE_SESSION_IDS.idle)!

@@ -1282,7 +1282,8 @@ is a client like a browser, holds no application state, and the web app never re
 - **Global shortcut**: opens the launcher (`/?launch=1`); default `Ctrl+Shift+Space`, configurable or off. A failed
   registration is reported in Settings, never fatal.
 - **Preload**: `window.odinDesktop` through `contextBridge` (`OdinDesktop` in `web/src/app/desktop.ts`):
-  `platform`; `openPath(path, target: "editor" | "terminal" | "files")`; `getLoginItem(): Promise<boolean>`,
+  `platform`; `openPath(path, target: "editor" | "terminal" | "files")`; `writeClipboard(text: string): Promise<void>`;
+  `getLoginItem(): Promise<boolean>`,
   `setLoginItem(on)`; `shortcutStatus(): Promise<{ accelerator: string | null; registered: boolean; error? }>`;
   `openLog()`. Every method is optional on the web side (callers check before calling). `openPath` resolves the
   real path and only accepts paths under a registered project or Odin worktree (`GET /api/projects`), rejecting

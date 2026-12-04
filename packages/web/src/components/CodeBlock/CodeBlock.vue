@@ -48,7 +48,7 @@ const cols = computed(() => {
   return props.lineNumbers ? `${gutter} ${content}` : content
 })
 
-const { copied, copy: copyText } = useCopy()
+const { copied, copyFailed, copy: copyText } = useCopy()
 const copy = () => copyText(text.value)
 </script>
 
@@ -101,7 +101,9 @@ const copy = () => copyText(text.value)
       </IuButton>
     </div>
 
-    <span class="iu-code__sr" role="status">{{ copied ? 'Copied' : '' }}</span>
+    <span class="iu-code__sr" role="status">{{
+      copied ? 'Copied' : copyFailed ? 'Could not copy code' : ''
+    }}</span>
 
     <div class="iu-code__scroll" tabindex="0" :style="maxHeight ? { maxHeight } : undefined">
       <div
