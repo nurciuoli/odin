@@ -115,6 +115,7 @@ For the desktop app, build it from source with `yarn build:desktop` (Windows; se
 - [Architecture](docs/architecture.md): how the pieces fit.
 - [Development](docs/development.md): setup, running, testing, environment variables.
 - [Desktop shell](docs/desktop.md): the Electron app and packaging.
+- [Phone and tablet access](docs/remote-access.md): run core headless on a Mac and reach it over Tailscale Serve.
 - [Contracts](docs/contracts.md): the API, events, harness and security rules.
 
 ## Contributing

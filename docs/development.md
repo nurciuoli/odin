@@ -51,7 +51,7 @@ Set `NODE_DEBUG=odin-discovery` to log session discovery time and listed and imp
 | `ODIN_HOME` | Data folder (database, library, logs). |
 | `ODIN_PORT` | Port to bind on `127.0.0.1`. |
 | `ODIN_FAKE_HARNESS=1` | Use the scripted fake harness instead of real runtimes. |
-| `ODIN_EXTRA_HOSTS` | Extra Host/Origin names allowed in (for example a Tailscale Serve hostname). |
+| `ODIN_EXTRA_HOSTS` | Extra Host/Origin names allowed in (for example a Tailscale Serve hostname). See [remote-access.md](remote-access.md). |
 | `ODIN_ALLOWED_LOGIN` | With Tailscale Serve: the one Tailscale login allowed in. |
 | `ODIN_INGEST_TOKEN` | Bearer token for `POST /api/ingest`. Default: generated into `<home>/env` on first boot. |
 | `ODIN_WEB_DIST` | The built web app to serve. Default `packages/web/dist`. |

@@ -1,0 +1,2 @@
+- Odin works on a phone: below 600 px the sidebar becomes a drawer behind a menu button in the page header, and the app respects the notch and home indicator.
+- Odin can be installed to a phone's home screen (web app manifest and icons), and a new guide, "Phone and tablet access", covers running core headless under launchd and reaching it over Tailscale Serve.

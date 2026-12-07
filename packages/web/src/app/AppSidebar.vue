@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { SHELL_NAV } from '@/components/AppShell'
 import { IuBadge } from '@/components/Badge'
 import { IuButton } from '@/components/Button'
 import { IuIcon } from '@/components/Icon'
@@ -141,7 +142,28 @@ const saveDesktopChoice = (value: boolean) => {
     // Storage can be unavailable in private or restricted browser contexts.
   }
 }
+// On a phone the sidebar is a drawer the header's menu button opens: always expanded while open, closed again when
+// you pick a destination or press Escape.
+const PHONE = '(max-width: 600px)'
+const navOpen = inject(SHELL_NAV, ref(false))
+const phone = ref(false)
+let phoneQuery: MediaQueryList | null = null
+const onPhone = (e: MediaQueryListEvent) => (phone.value = e.matches)
+watch(navOpen, open => {
+  if (phone.value) collapsed.value = !open
+})
+watch(
+  () => route.fullPath,
+  () => (navOpen.value = false),
+)
+const onKey = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && navOpen.value) navOpen.value = false
+}
 const toggleCollapsed = () => {
+  if (phone.value) {
+    navOpen.value = false
+    return
+  }
   collapsed.value = !collapsed.value
   if (!narrow.value) saveDesktopChoice(collapsed.value)
 }
@@ -155,15 +177,26 @@ onMounted(() => {
   narrow.value = query?.matches ?? false
   collapsed.value = folded.value ? true : readDesktopChoice()
   query?.addEventListener('change', onQuery)
+  phoneQuery = typeof window.matchMedia === 'function' ? window.matchMedia(PHONE) : null
+  phone.value = phoneQuery?.matches ?? false
+  phoneQuery?.addEventListener('change', onPhone)
+  window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
   query?.removeEventListener('change', onQuery)
+  phoneQuery?.removeEventListener('change', onPhone)
+  window.removeEventListener('keydown', onKey)
 })
 </script>
 
 <template>
-  <IuSidebar id="primary-navigation" v-model:collapsed="collapsed" :width="288">
+  <IuSidebar
+    id="primary-navigation"
+    v-model:collapsed="collapsed"
+    :class="{ 'is-phone-open': navOpen }"
+    :width="288"
+  >
     <template #workspace>
       <!-- The rail's top cell: the same 48px band as the column headers beside it. -->
       <div class="app-wordmark" :class="{ 'is-collapsed': collapsed }">
