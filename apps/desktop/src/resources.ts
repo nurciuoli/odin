@@ -1,7 +1,7 @@
 // Where core and its resources live, packaged or from the repo (docs/desktop.md#packaging).
 // Packaged layout (apps/desktop/build/bundle.ts writes it under <resources>):
 //   core/index.js (+ schema.sql, migrations/, host-mcp.js, node_modules/@anthropic-ai/...)
-//   web/  library/  tokens.css  adapter/{odin-hook.js,odin-hook.cmd}
+//   web/  library/  tokens.css  adapter/{odin-hook.js,odin-hook.cmd|odin-hook.sh}
 import { join } from "node:path";
 
 export interface CoreEnvInput {

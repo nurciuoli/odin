@@ -46,7 +46,8 @@ for (const from of runtimePackages(modules, coreExternalPackages)) {
   cpSync(from, join(core, "node_modules", relative(modules, from)), { recursive: true, dereference: true });
 }
 
-// Claude Code adapter script, plus a .cmd wrapper that run them on the app's own Node (no system Node needed).
+// Claude Code adapter script, plus a wrapper (.cmd on Windows, .sh on macOS) that runs it on the app's own Node
+// (no system Node needed).
 const adapter = join(res, "adapter");
 await build({
   ...common,
@@ -55,8 +56,17 @@ await build({
 });
 writeFileSync(join(adapter, "package.json"), JSON.stringify({ type: "module", private: true }));
 for (const script of ["odin-hook"]) {
-  // <install>\resources\adapter\x.cmd -> <install>\Odin.exe
-  writeFileSync(join(adapter, `${script}.cmd`), `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%~dp0..\\..\\Odin.exe" "%~dp0${script}.js" %*\r\n`);
+  if (process.platform === "darwin") {
+    // Odin.app/Contents/Resources/adapter/x.sh -> Odin.app/Contents/MacOS/Odin
+    writeFileSync(
+      join(adapter, `${script}.sh`),
+      `#!/bin/sh\nexport ELECTRON_RUN_AS_NODE=1\nexec "$(dirname "$0")/../../MacOS/Odin" "$(dirname "$0")/${script}.js" "$@"\n`,
+      { mode: 0o755 },
+    );
+  } else {
+    // <install>\resources\adapter\x.cmd -> <install>\Odin.exe
+    writeFileSync(join(adapter, `${script}.cmd`), `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%~dp0..\\..\\Odin.exe" "%~dp0${script}.js" %*\r\n`);
+  }
 }
 
 // Web app, library seed, artifact theme.

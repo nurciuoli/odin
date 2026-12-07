@@ -38,6 +38,14 @@ for (const size of sizes) {
   images.push({ size, png: await page.screenshot({ type: "png", omitBackground: true }) });
   await page.close();
 }
+// macOS: electron-builder turns a 1024px PNG into .icns.
+const big = await browser.newPage({ viewport: { width: 1024, height: 1024 }, deviceScaleFactor: 1 });
+await big.setContent(
+  `<!doctype html><style>html,body{margin:0;background:transparent}svg{width:1024px;height:1024px;display:block}</style>${svg}`,
+);
+const pngPath = new URL("./icon.png", import.meta.url);
+writeFileSync(pngPath, await big.screenshot({ type: "png", omitBackground: true }));
+console.log(`wrote ${pngPath.pathname}`);
 await browser.close();
 const file = ico(images);
 writeFileSync(outPath, file);
