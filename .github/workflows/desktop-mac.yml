@@ -1,0 +1,44 @@
+name: Desktop (macOS)
+
+# Builds the unsigned macOS installer so packaging breakage shows up before a release. Not a required check.
+on:
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "adapters/claude-code/**"
+      - ".github/workflows/desktop-mac.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "adapters/claude-code/**"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-mac-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  package:
+    name: package (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # The cache hit skips `yarn install`, which would also repair a half-downloaded Electron.
+      - run: yarn workspace @odin/desktop postinstall
+      - run: yarn typecheck:core
+      - run: yarn test:core
+      - run: yarn build:desktop
+      - name: Check the hook wrapper and app layout
+        run: |
+          app=$(ls -d apps/desktop/dist/mac*/Odin.app)
+          test -x "$app/Contents/Resources/adapter/odin-hook.sh"
+          test -f "$app/Contents/Resources/core/index.js"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odin-macos
+          path: |
+            apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.zip
+          if-no-files-found: error

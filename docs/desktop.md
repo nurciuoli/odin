@@ -71,13 +71,23 @@ tool. A missing tool is reported, never a startup failure.
 
 ## Packaging
 
-- `electron-builder`; today the target is a Windows x64 NSIS installer (per-user, no admin). macOS and Linux targets
-  are not configured yet; nothing in the shell itself assumes Windows.
+- `electron-builder`: a Windows x64 NSIS installer (per-user, no admin) and, on a Mac, a dmg and zip for the host
+  architecture (`Odin-<version>-arm64.dmg` on Apple Silicon). Each OS builds its own installer, because the bundle
+  carries that OS's Claude SDK binary. A Linux target is not configured yet.
+- macOS builds are **unsigned** unless the environment has a Developer ID certificate (`CSC_LINK`,
+  `CSC_KEY_PASSWORD`) and notarization credentials (`APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`);
+  electron-builder then signs and notarizes by itself. The hardened runtime and `build/entitlements.mac.plist`
+  (JIT, unsigned executable memory, library validation off for the SDK binary) are already configured. To open an
+  unsigned build, right-click the app and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Odin.app`.
+- The Claude Code hook ships as `adapter/odin-hook.cmd` on Windows and `adapter/odin-hook.sh` on macOS; both run the
+  hook on the app's own Node.
+- `build/icon.png` (1024px, converted to `.icns` by electron-builder) and `build/icon.ico` come from
+  `build/make-icon.mjs`.
 - Core is bundled to plain JavaScript at build time (esbuild), because Node will not strip types from files under
   `node_modules`. It runs without a system Node.
 - The built web app, the library seed, the artifact theme and the Claude Code hook scripts ship as resources and are
   passed to core by path (`ODIN_WEB_DIST`, `ODIN_LIBRARY_SEED`, `ODIN_ARTIFACT_THEME`, `ODIN_ADAPTER_DIR`).
-- `yarn build:desktop` builds the web app and the installer under `apps/desktop/dist/`.
+- `yarn build:desktop` builds the web app and the installer for the current OS under `apps/desktop/dist/`.
 
 ## Testing
 

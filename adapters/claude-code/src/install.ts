@@ -10,8 +10,8 @@ export type HookEvent = (typeof HOOK_EVENTS)[number];
 /** The hook script next to this file; core passes it to installHooks. */
 export const HOOK_SCRIPT_PATH = join(import.meta.dirname, "odin-hook.ts");
 
-/** Matches odin-hook and the pre-rename minerva-hook, as .ts, .js, or .cmd, so older installs are replaced. */
-const MARKER = /(?:odin|minerva)-hook\.(?:ts|js|cmd)\b/;
+/** Matches odin-hook and the pre-rename minerva-hook, as .ts, .js, .cmd, or .sh, so older installs are replaced. */
+const MARKER = /(?:odin|minerva)-hook\.(?:ts|js|cmd|sh)\b/;
 /** Seconds Claude Code waits for the hook; the script itself gives up after 2s. */
 const HOOK_TIMEOUT_S = 5;
 
@@ -69,9 +69,9 @@ function strip(groups: unknown): unknown[] {
 
 const quote = (p: string) => `"${p.replace(/(["\\$`])/g, "\\$1")}"`;
 
-/** A .cmd wrapper (packaged Windows app) runs its own node; a .ts/.js script runs with node. */
+/** A .cmd (packaged Windows app) or .sh (packaged macOS app) wrapper runs its own node; a .ts/.js script runs with node. */
 export function hookCommand(hookScriptPath: string, event: string): string {
-  return /\.cmd$/i.test(hookScriptPath) ? `${quote(hookScriptPath)} ${event}` : `node ${quote(hookScriptPath)} ${event}`;
+  return /\.(?:cmd|sh)$/i.test(hookScriptPath) ? `${quote(hookScriptPath)} ${event}` : `node ${quote(hookScriptPath)} ${event}`;
 }
 
 /** Adds Odin's hooks (replacing any earlier Odin entries) and keeps everything else in the file. */

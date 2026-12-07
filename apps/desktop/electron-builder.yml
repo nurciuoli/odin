@@ -1,4 +1,4 @@
-# Windows x64 NSIS, per-user, unsigned (docs/desktop.md#packaging). Input is staged by build/bundle.ts.
+# Windows x64 NSIS (per-user, unsigned) and macOS dmg+zip for the host arch (docs/desktop.md#packaging). Input is staged by build/bundle.ts.
 appId: dev.odin.app
 productName: Odin
 directories:
@@ -32,3 +32,16 @@ nsis:
   perMachine: false
   allowElevation: false
   artifactName: Odin-Setup-${version}.${ext}
+mac:
+  category: public.app-category.developer-tools
+  # electron-builder converts the 1024px PNG to .icns.
+  icon: build/icon.png
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # Signing needs CSC_LINK/CSC_KEY_PASSWORD (Developer ID) and notarization APPLE_API_KEY, APPLE_API_KEY_ID and
+  # APPLE_API_ISSUER in the environment; without them electron-builder skips both and the app is unsigned.
+  artifactName: Odin-${version}-${arch}.${ext}
+dmg:
+  sign: false

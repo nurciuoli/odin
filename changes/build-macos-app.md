@@ -1,0 +1,1 @@
+- Odin can now be built as a macOS app (a dmg and zip for Apple Silicon or Intel, unsigned unless you add a Developer ID certificate), including the Claude Code tracking hook.

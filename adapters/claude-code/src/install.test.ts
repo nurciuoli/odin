@@ -52,6 +52,24 @@ test("a .cmd wrapper is run directly (no node), and replaces an earlier node .ts
   }
 });
 
+test("a .sh wrapper (packaged macOS app) is run directly and replaces an earlier node .ts install", () => {
+  const dir = project();
+  try {
+    installHooks(dir, SCRIPT);
+    const sh = "/Applications/Odin.app/Contents/Resources/adapter/odin-hook.sh";
+    installHooks(dir, sh);
+    const s = read(dir);
+    for (const event of HOOK_EVENTS) {
+      const hooks = s.hooks[event].flatMap((g: any) => g.hooks);
+      assert.deepEqual(hooks.map((h: any) => h.command), [`"${sh}" ${event}`]);
+    }
+    removeHooks(dir);
+    assert.equal(existsSync(settingsPath(dir)), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("install and remove keep other keys and other hooks, and round-trip exactly", () => {
   const original = {
     permissions: { allow: ["Bash(npm test)"] },

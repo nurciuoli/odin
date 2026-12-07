@@ -104,7 +104,7 @@ yarn start                  # open http://127.0.0.1:8790
 To try it without any agent CLI or model calls, start it with the scripted fake harness:
 `ODIN_FAKE_HARNESS=1 yarn start`.
 
-For the desktop app, build it from source with `yarn build:desktop` (Windows; see
+For the desktop app, build it from source with `yarn build:desktop` (Windows or macOS; see
 [docs/desktop.md](docs/desktop.md)).
 
 ## Documentation

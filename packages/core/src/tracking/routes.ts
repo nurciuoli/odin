@@ -15,7 +15,7 @@ export const registerTrackingRoutes: RegisterRoutes = (router, deps, services) =
   };
   // config.adapterDir (ODIN_ADAPTER_DIR): a packaged app ships the hook bundled to JavaScript.
   const hookScript = (): string => {
-    for (const ext of ["cmd", "js"]) {
+    for (const ext of ["cmd", "sh", "js"]) {
       const file = join(deps.config.adapterDir, `odin-hook.${ext}`);
       if (existsSync(file)) return file;
     }
