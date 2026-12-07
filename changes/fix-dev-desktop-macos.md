@@ -1,0 +1,1 @@
+- `yarn dev:desktop` no longer crashes under corepack and builds the web app first on a fresh clone; the "web app is not built" page now points at yarn.
