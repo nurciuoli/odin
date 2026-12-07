@@ -25,7 +25,7 @@ const TYPES: Record<string, string> = {
 
 const NOT_BUILT = `<!doctype html><meta charset="utf-8"><title>Odin</title>
 <body style="font-family:system-ui;padding:2rem;background:#111;color:#ddd">
-<h1>Odin</h1><p>The web app is not built yet. Run <code>npm run build:web</code>, or use <code>npm run dev:web</code>.</p></body>`;
+<h1>Odin</h1><p>The web app is not built yet. Run <code>yarn build:web</code>, or use <code>yarn dev:web</code>.</p></body>`;
 
 function isFile(path: string): boolean {
   try {
