@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Runs Odin's core headless at login on a Mac. See docs/remote-access.md.
+  Replace the four placeholders before loading it:
+    /Users/YOU            your home folder
+    /opt/homebrew/bin     the folder holding your Node 24+ (run `dirname "$(which node)"`)
+    /Users/YOU/odin       your checkout of the repo (after `yarn install && yarn build:web`)
+    YOU@example.com       the Tailscale login allowed in (omit both ODIN_* lines below to skip the check)
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>dev.odin.core</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/node</string>
+    <string>src/index.ts</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/YOU/odin/packages/core</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- launchd starts with a minimal PATH; agent CLIs (claude, codex, git, gh) must be findable. -->
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/Users/YOU/.local/bin</string>
+    <key>HOME</key>
+    <string>/Users/YOU</string>
+    <key>ODIN_PORT</key>
+    <string>8790</string>
+    <!-- The tailnet name Tailscale Serve forwards (`tailscale status` shows it). Lowercase, no scheme. -->
+    <key>ODIN_EXTRA_HOSTS</key>
+    <string>your-mac.your-tailnet.ts.net</string>
+    <key>ODIN_ALLOWED_LOGIN</key>
+    <string>YOU@example.com</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  <key>StandardOutPath</key>
+  <string>/Users/YOU/.odin/core.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/YOU/.odin/core.log</string>
+</dict>
+</plist>

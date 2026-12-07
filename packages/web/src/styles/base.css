@@ -95,3 +95,32 @@ select {
     -webkit-text-fill-color: currentcolor;
   }
 }
+
+/* Phones and tablets (installed from the home screen, or in a browser tab). */
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  overscroll-behavior: none;
+}
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+/* Leave the notch sides and the home indicator clear (the shell owns the viewport). */
+.iu-shell {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* iOS zooms the page when a focused field is under 16px; on a touch screen keep them at 16px. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

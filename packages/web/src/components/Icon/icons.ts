@@ -115,6 +115,7 @@ export const icons = {
     '<path d="M9 4.5V8a1 1 0 0 1-1 1H4.5M19.5 9H16a1 1 0 0 1-1-1V4.5M15 19.5V16a1 1 0 0 1 1-1h3.5M4.5 15H8a1 1 0 0 1 1 1v3.5"></path>',
   panelRightOpen:
     '<rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect><line x1="15" y1="4.5" x2="15" y2="19.5"></line><polyline points="11,9.5 8.5,12 11,14.5"></polyline>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"></path>',
 } as const
 
 export type IconName = keyof typeof icons
@@ -194,4 +195,5 @@ export const iconOrder: IconName[] = [
   'panelRightOpen',
   'maximize',
   'minimize',
+  'menu',
 ]

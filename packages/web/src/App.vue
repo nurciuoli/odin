@@ -19,6 +19,8 @@ import { createSessionsStore, SESSIONS_KEY, titleFor } from '@/app/sessions'
 // A session draws its own column headers (conversation, artifacts) edge to edge; every other page gets the shared
 // page header band above its padded content.
 const route = useRoute()
+// The phone navigation drawer (the sidebar is hidden on a phone until the header's menu button opens it).
+const navOpen = ref(false)
 const ownColumns = computed(() => route.name === 'session')
 // A project lays out its own columns too (the Overview and the docked panel each scroll), under the shared header.
 const flush = computed(() => ownColumns.value || route.matched.some(r => r.path === '/p/:name'))
@@ -87,7 +89,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <IuShell :flush="flush">
+  <IuShell v-model:nav-open="navOpen" :flush="flush">
     <template #rail><AppSidebar /></template>
     <template v-if="!ownColumns" #header><AppHeader /></template>
     <RouterView />

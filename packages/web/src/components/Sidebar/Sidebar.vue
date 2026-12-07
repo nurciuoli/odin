@@ -91,6 +91,18 @@ provide('iu-sidebar-collapsed', collapsed)
     transition: none;
   }
 }
+/* a phone has no room for the rail: hidden until the header's menu button opens it as a drawer */
+@media (max-width: 600px) {
+  .iu-sidebar {
+    display: none;
+  }
+  .iu-sidebar.is-phone-open {
+    display: flex;
+    width: min(var(--w), 86vw);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
 @media (max-width: 860px) {
   .iu-sidebar:not(.is-collapsed) {
     position: fixed;

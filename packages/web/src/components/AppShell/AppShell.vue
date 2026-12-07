@@ -4,12 +4,28 @@
 // The header band renders only when the `header` slot is given: a page that draws its own column headers (a
 // three-column workspace) leaves it out. `flush` drops the content padding for pages that lay out edge-to-edge
 // columns and scroll inside them.
+//
+// On a phone the sidebar is hidden until asked for. `navOpen` is that state; the headers carry the button that sets
+// it (through SHELL_NAV) and the shell draws the scrim that closes it.
+import { provide } from 'vue'
+import { SHELL_NAV } from './nav'
+
 withDefaults(defineProps<{ flush?: boolean }>(), { flush: false })
+const navOpen = defineModel<boolean>('navOpen', { default: false })
+provide(SHELL_NAV, navOpen)
 </script>
 
 <template>
   <div class="iu-shell">
     <slot name="rail" />
+    <button
+      v-if="navOpen"
+      type="button"
+      class="iu-shell__scrim"
+      tabindex="-1"
+      aria-label="Close navigation"
+      @click="navOpen = false"
+    ></button>
     <div class="iu-shell__main">
       <header v-if="$slots.header" class="iu-shell__header"><slot name="header" /></header>
       <main class="iu-shell__content" :class="{ 'iu-shell__content--flush': flush }" tabindex="-1">
@@ -25,6 +41,20 @@ withDefaults(defineProps<{ flush?: boolean }>(), { flush: false })
   height: 100dvh;
   overflow: hidden;
   background: var(--iu-ground);
+}
+.iu-shell__scrim {
+  display: none;
+}
+@media (max-width: 600px) {
+  .iu-shell__scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    border: 0;
+    padding: 0;
+    background: var(--iu-scrim-light);
+  }
 }
 .iu-shell__main {
   flex: 1;
