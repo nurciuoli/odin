@@ -374,9 +374,14 @@ function goTo(id: string) {
   const reduce =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document
-    .getElementById(id)
-    ?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  // Scroll only the shell's content pane. scrollIntoView also scrolls every ancestor, which shifted the whole window
+  // (title bar included) out of place in the desktop app.
+  const target = document.getElementById(id)
+  const pane = target?.closest<HTMLElement>('.iu-shell__content')
+  if (!target || !pane) return
+  const top =
+    target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 16
+  pane.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' })
 }
 </script>
 

@@ -112,6 +112,8 @@ async function executeEnvironmentCommand(spec: EnvironmentCommand, cwd: string |
 }
 export const runEnvironmentCommand: RunEnvironmentCommand = (spec, cwd) => executeEnvironmentCommand(spec, cwd, 15 * 60_000);
 export const runDetectionCommand: RunEnvironmentCommand = (spec, cwd) => executeEnvironmentCommand(spec, cwd, 5_000);
+/** Importing jupyter_server cold (a fresh venv, a first run past macOS's scan) can take well over 5 seconds. */
+export const runProbeCommand: RunEnvironmentCommand = (spec, cwd) => executeEnvironmentCommand(spec, cwd, 30_000);
 export interface DetectEnvironmentOptions {
   home: string; cwd: string; location?: KernelLocation; platform?: NodeJS.Platform;
   projectRoot?: string;
@@ -242,7 +244,7 @@ async function detectProjectEnvironment(options: DetectEnvironmentOptions): Prom
 type NotebookEnvironmentHealth = Required<Pick<NotebookEnvironment, "hostStatus" | "kernelStatus">>;
 export async function probeNotebookEnvironment(options: DetectEnvironmentOptions): Promise<NotebookEnvironmentHealth> {
   const location = options.location ?? { kind: "native" };
-  const run = options.run ?? runDetectionCommand;
+  const run = options.run ?? runProbeCommand;
   const host = managedNotebookPython(options.home, location, options.platform);
   const exists = options.exists ?? existsSync;
   async function probe(python: string | undefined, module: string): Promise<"ready" | "missing" | "broken" | "missing-module"> {

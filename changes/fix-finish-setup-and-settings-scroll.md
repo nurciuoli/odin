@@ -1,0 +1,2 @@
+- Settings no longer shifts the whole window out of place when you jump to a section from the side list.
+- The Python environment check waits longer for Jupyter to load, so "Finish setup" no longer lingers when setup worked but the first check was slow.
