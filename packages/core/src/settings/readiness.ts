@@ -74,7 +74,7 @@ export function readiness(input: ReadinessInput): ReadinessResponse {
 const CLAUDE_AUTH_ENV = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"];
 
 /**
- * Whether a Claude login seems to exist. macOS keeps it in the keychain, which Odin does not touch: there a missing
+ * Whether a Claude login seems to exist. macOS keeps it in the keychain, which this sync check does not look at (see detectClaudeLogin): there a missing
  * file means "cannot tell" (null), not "no login".
  */
 export function claudeLoginPresent(env: NodeJS.ProcessEnv = process.env, home = homedir(), platform = process.platform): boolean | null {
@@ -82,6 +82,32 @@ export function claudeLoginPresent(env: NodeJS.ProcessEnv = process.env, home = 
   const configDir = env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude");
   if (existsSync(join(configDir, ".credentials.json"))) return true;
   return platform === "darwin" ? null : false;
+}
+
+/** Claude Code's macOS keychain entry. */
+const CLAUDE_KEYCHAIN_SERVICE = "Claude Code-credentials";
+
+export type KeychainProbe = (service: string) => Promise<boolean>;
+
+/** Whether the keychain has an entry by that name. No `-w`/`-g`: only existence is asked, so no secret is read and no prompt appears. */
+export const keychainHasService: KeychainProbe = (service) =>
+  new Promise((resolve) => {
+    execFile("security", ["find-generic-password", "-s", service], { timeout: 5000, windowsHide: true }, (err) => resolve(!err));
+  });
+
+/**
+ * `claudeLoginPresent`, plus on macOS a look for Claude Code's keychain entry. A missing entry stays "cannot tell"
+ * (null): a custom CLAUDE_CONFIG_DIR keeps its login under a different entry name.
+ */
+export async function detectClaudeLogin(
+  env: NodeJS.ProcessEnv = process.env,
+  home = homedir(),
+  platform = process.platform,
+  probe: KeychainProbe = keychainHasService,
+): Promise<boolean | null> {
+  const found = claudeLoginPresent(env, home, platform);
+  if (found !== null || platform !== "darwin") return found;
+  return (await probe(CLAUDE_KEYCHAIN_SERVICE)) ? true : null;
 }
 
 /** First line of `<binary> --version`, or null if it cannot be run within 5 s. */

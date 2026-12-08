@@ -1,0 +1,1 @@
+- On macOS, Home no longer asks you to log in to Claude when you already are: Odin now finds the login in the keychain.

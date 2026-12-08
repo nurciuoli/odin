@@ -1227,8 +1227,10 @@ the project folder is missing or not a git repository. The git read is cached pe
 
 `GET /api/readiness` → `ReadinessResponse { ready, checks[] }`: what a fresh machine still needs. Checks, in order:
 `harness` (some runtime available; else `missing`), `claude-auth` (only when Claude is available: `ok` when an auth
-env var is set or `<CLAUDE_CONFIG_DIR or ~/.claude>/.credentials.json` exists, else `warn`; macOS keeps the login in
-the keychain, so there it is "cannot tell"; Odin checks names and file presence only, never values), `git`
+env var is set or `<CLAUDE_CONFIG_DIR or ~/.claude>/.credentials.json` exists, else `warn`; on macOS
+the login lives in the keychain, so Odin also asks `security find-generic-password -s "Claude Code-credentials"`
+whether the entry exists (no secret is read); with no entry it is "cannot tell". Odin checks names and presence only,
+never values), `git`
 (`git --version` runs; else `missing`), `github` (token configured; else `optional`), `projects` (none yet: `todo`).
 `ready` is false when any check is `missing`. The web app shows the non-ok checks on Home unless only `optional`
 ones remain.

@@ -3,7 +3,7 @@ import type { HarnessInfo, ModelPrice, ReadinessResponse, SettingsResponse, Upda
 import { HttpError, readJson } from "../http/util.ts";
 import type { RegisterRoutes } from "../services.ts";
 import { validPrice } from "./pricing.ts";
-import { claudeLoginPresent, readiness, toolVersion } from "./readiness.ts";
+import { detectClaudeLogin, readiness, toolVersion } from "./readiness.ts";
 import { resolveTool } from "../tools/resolve.ts";
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -45,7 +45,7 @@ export const registerSettingsRoutes: RegisterRoutes = (router, deps, services) =
       gitVersion,
       github: github(),
       ghFound: ghVersion !== null,
-      claudeLogin: claudeLoginPresent(),
+      claudeLogin: await detectClaudeLogin(),
       projectCount: services.projects.list().length,
     });
   });
