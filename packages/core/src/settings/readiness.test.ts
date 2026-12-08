@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessInfo } from "@odin/shared/api";
-import { claudeLoginPresent, readiness, type ReadinessInput } from "./readiness.ts";
+import { claudeLoginPresent, detectClaudeLogin, readiness, type ReadinessInput } from "./readiness.ts";
 import { startApp, tempDir, removeTempDir } from "../test-helpers.ts";
 
 const claude = (available: boolean): HarnessInfo => ({ id: "claude", name: "Claude Code", available, note: available ? null : "no binary" });
@@ -58,6 +58,21 @@ test("claudeLoginPresent looks at env names and the credentials file, never valu
     writeFileSync(join(home, ".claude", ".credentials.json"), "{}");
     assert.equal(claudeLoginPresent({}, home, "win32"), true);
     assert.equal(claudeLoginPresent({ CLAUDE_CONFIG_DIR: join(home, "elsewhere") }, home, "win32"), false);
+  } finally {
+    removeTempDir(home);
+  }
+});
+
+test("detectClaudeLogin finds the macOS keychain entry by name and otherwise cannot tell", async () => {
+  const home = tempDir("odin-ready-");
+  try {
+    const asked: string[] = [];
+    const has = async (service: string) => (asked.push(service), true);
+    assert.equal(await detectClaudeLogin({}, home, "darwin", has), true);
+    assert.deepEqual(asked, ["Claude Code-credentials"]);
+    assert.equal(await detectClaudeLogin({}, home, "darwin", async () => false), null);
+    assert.equal(await detectClaudeLogin({}, home, "linux", has), false);
+    assert.equal(asked.length, 1);
   } finally {
     removeTempDir(home);
   }
