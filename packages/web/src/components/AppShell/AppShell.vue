@@ -90,6 +90,10 @@ provide(SHELL_NAV, navOpen)
   overflow-x: hidden;
   overflow-y: auto;
   padding: 20px;
+  /* the containing block for any absolutely positioned descendant (a visually hidden span, say): without one, such a
+     span lands at its static offset on the document, stretches <html> past the window and lets scrollIntoView
+     slide the whole shell up */
+  position: relative;
 }
 .iu-shell__content--flush {
   padding: 0;

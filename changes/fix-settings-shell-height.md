@@ -1,0 +1,1 @@
+- Settings no longer slides the whole window up when you jump to a section, leaving an empty band below it, and the pricing table now fits on a phone.

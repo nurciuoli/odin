@@ -1067,6 +1067,28 @@ function goTo(id: string) {
   }
 }
 
+/* the price table's minimum column widths add up to ~390px, wider than a phone's content box: the model name takes its
+   own line and the four prices and the delete button share the line under it */
+@media (max-width: 520px) {
+  .app-settings__price-head,
+  .app-settings__price-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 28px;
+    gap: 2px;
+  }
+  .app-settings__price-head span:first-child {
+    display: none;
+  }
+  .app-settings__price-row > :first-child {
+    grid-column: 1 / -1;
+  }
+  .app-settings__price-row {
+    padding-bottom: 6px;
+  }
+  .app-settings__price-head span:not(:first-child):not(:last-child) {
+    padding-right: 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-settings__chevron svg {
     transition: none;
