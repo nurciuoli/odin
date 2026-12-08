@@ -374,9 +374,14 @@ function goTo(id: string) {
   const reduce =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document
-    .getElementById(id)
-    ?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  // Scroll only the shell's content pane. scrollIntoView also scrolls every ancestor, which shifted the whole window
+  // (title bar included) out of place in the desktop app.
+  const target = document.getElementById(id)
+  const pane = target?.closest<HTMLElement>('.iu-shell__content')
+  if (!target || !pane) return
+  const top =
+    target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 16
+  pane.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' })
 }
 </script>
 
@@ -1059,6 +1064,28 @@ function goTo(id: string) {
   }
   .app-settings__row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 180px);
+  }
+}
+
+/* the price table's minimum column widths add up to ~390px, wider than a phone's content box: the model name takes its
+   own line and the four prices and the delete button share the line under it */
+@media (max-width: 520px) {
+  .app-settings__price-head,
+  .app-settings__price-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 28px;
+    gap: 2px;
+  }
+  .app-settings__price-head span:first-child {
+    display: none;
+  }
+  .app-settings__price-row > :first-child {
+    grid-column: 1 / -1;
+  }
+  .app-settings__price-row {
+    padding-bottom: 6px;
+  }
+  .app-settings__price-head span:not(:first-child):not(:last-child) {
+    padding-right: 4px;
   }
 }
 
